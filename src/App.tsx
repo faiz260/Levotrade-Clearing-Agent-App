@@ -13,6 +13,7 @@ import { lineRoutes } from './modules/lines';
 import { shipperRoutes } from './modules/shippers';
 import { userRoutes } from './modules/users';
 import { roleRoutes } from './modules/roles';
+import { orderRoutes } from './modules/orders';
 
 /** Same-origin <a href="/…"> clicks (DS breadcrumbs, back buttons, link cells) go through the router. */
 function LinkInterceptor() {
@@ -46,7 +47,7 @@ function Guard({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  const routes = [...carrierRoutes, ...commodityRoutes, ...yardRoutes, ...lineRoutes, ...shipperRoutes, ...userRoutes, ...roleRoutes];
+  const routes = [...carrierRoutes, ...commodityRoutes, ...yardRoutes, ...lineRoutes, ...shipperRoutes, ...userRoutes, ...roleRoutes, ...orderRoutes];
   return (
     <BrowserRouter>
       <LinkInterceptor />
@@ -57,7 +58,6 @@ export default function App() {
         <Route path="/setup-password/:token" element={<PasswordSetupPage />} />
         <Route path="/" element={<Guard><HomePage /></Guard>} />
         {routes.map((r) => <Route key={r.path} path={r.path} element={<Guard>{r.element}</Guard>} />)}
-        <Route path="/orders" element={<Guard><PlaceholderPage title="Orders" icon="inventory_2" text="Shipper Order Summary, Add Order and the order workflow arrive in the next build." /></Guard>} />
         <Route path="/order-billings" element={<Guard><PlaceholderPage title="Order Billings" icon="receipt_long" text="Order billing, sales and tax invoices arrive in a later build." /></Guard>} />
         <Route path="/settlement-management/shipper-ledger" element={<Guard><PlaceholderPage title="Shipper Ledger" parent="Settlement Management" icon="account_balance" text="The shipper ledger list and Master Invoice arrive in a later build." /></Guard>} />
         <Route path="/system-reports/order-report" element={<Guard><PlaceholderPage title="Order Report" parent="System Reports" icon="bar_chart" text="Reports are not part of this prototype yet." /></Guard>} />

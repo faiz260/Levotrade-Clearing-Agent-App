@@ -33,6 +33,7 @@ export function Shell({ width = 'full', children }: { width?: 'full' | 'detail' 
     if (!term) return undefined;
     const m = (s: string) => s.toLowerCase().includes(term);
     const groups = [
+      { label: 'Orders', items: db.orders.filter((o) => m(o.orderId) || (o.booking ? m(o.booking.bookingNo) : false) || o.containers.some((c) => m(c.containerNo))).map((o) => ({ id: o.id, title: o.orderId, subtitle: (o.booking?.bookingNo ? 'Booking ' + o.booking.bookingNo + ' · ' : '') + o.destinationPort, icon: 'inventory_2', href: `/orders/${o.id}` })) },
       { label: 'Shippers', items: db.shippers.filter((s) => m(s.name) || m(s.code) || m(s.shipperId)).map((s) => ({ id: s.id, title: s.name, subtitle: s.shipperId, icon: 'groups', href: `${P.shippers}/${s.id}` })) },
       { label: 'Commodities', items: db.commodities.filter((c) => m(c.name) || m(c.hsCode)).map((c) => ({ id: c.id, title: c.name, subtitle: c.hsCode || c.category, icon: 'package_2', href: `${P.commodities}/${c.id}` })) },
       { label: 'Container Pickup Locations', items: db.yards.filter((y) => m(y.title) || m(y.code) || m(y.yardId)).map((y) => ({ id: y.id, title: y.title, subtitle: y.yardId, icon: 'warehouse', href: `${P.pickup}/${y.id}` })) },
@@ -56,6 +57,9 @@ export function Shell({ width = 'full', children }: { width?: 'full' | 'detail' 
 
   const quickCreate = {
     groups: [
+      { label: 'Operations', items: [
+        { id: '/orders/new', label: 'Add Order', module: 'clients', icon: 'inventory_2' },
+      ] },
       { label: 'Master Data', items: [
         { id: `${P.shippers}/new`, label: 'Add Shipper', module: 'masterdata', icon: 'groups' },
         { id: `${P.commodities}/new`, label: 'Add Commodity', module: 'masterdata', icon: 'package_2' },

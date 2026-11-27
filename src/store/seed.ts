@@ -1,5 +1,6 @@
 import type { Activity, Base, DB, Notification, Perm, Role, Status, User } from './types';
 import { ASSIGNED_MODULES } from './constants';
+import { buildOrders, LC_PROFILES } from './seedOrders';
 
 /* Dummy data for the Ocean Gate Clearance Agent workspace. Dates sit in Oct–Nov 2026. */
 
@@ -214,9 +215,15 @@ export function buildSeed(): DB {
     { id: 'n4', module: 'masterdata', icon: 'local_shipping', message: 'Sindh Container Carriers was deactivated', at: at(20, 15, 12), unread: false, href: '/carrier-management/tc6', moduleLabel: 'Carrier Management' },
   ];
 
+  const ord = buildOrders();
+  notifications.unshift(
+    { id: 'n5', module: 'clients', icon: 'inventory_2', message: 'Mujahid Seafoods shared the Bill of Lading for OD-MJS-1911-000001', at: at(22, 12, 10), unread: true, href: '/orders/od1?tab=documents', moduleLabel: 'Orders' },
+    { id: 'n6', module: 'warning', icon: 'hourglass_top', message: 'Al-Hilal Exports hasn’t shared weights for OD-ALH-1311-000010 yet', at: at(26, 9, 40), unread: true, href: '/orders/od4?tab=gd', moduleLabel: 'Orders' },
+  );
   return {
-    version: 1,
+    version: 2,
     companies, carriers, drivers, commodities, yards, lines, vessels, shippers, premises, lcShippers, users, roles,
-    activity, notifications, counters: { shipperSeq: shippers.length },
+    orders: ord.orders, lcProfiles: LC_PROFILES,
+    activity: [...ord.activity, ...activity], notifications, counters: { shipperSeq: shippers.length, orderSeq: ord.orderSeq },
   };
 }

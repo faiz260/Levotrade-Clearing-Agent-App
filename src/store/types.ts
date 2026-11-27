@@ -161,6 +161,90 @@ export interface Notification {
   moduleLabel: string;
 }
 
+/* ---------- Orders (FR-03) ---------- */
+export type ShipperKind = 'NLC' | 'LC';
+export type Stage = 'pending' | 'tracking' | 'vessel' | 'gd' | 'invoice' | 'completed';
+export interface OrderContainer {
+  id: string;
+  containerNo: string;
+  yardId: string;
+  /** Premises id (NLC) or exporter warehouse id (LC). */
+  loadingLocation: string;
+  companyId: string;
+  driverId: string;
+  carrierId: string;
+  pickupDate?: string;
+  loadingDate?: string;
+  gateInDate?: string;
+}
+export interface Booking {
+  bookingNo: string;
+  lineId: string;
+  bookingDate: string;
+  cro?: StoredFile | null;
+  savedAt: string;
+}
+export interface VesselInfo {
+  vesselId: string;
+  voyageNo: string;
+  eta: string;
+  /** YYYY-MM-DDTHH:mm */
+  cutoff: string;
+  port: 'MBQ' | 'KPT';
+}
+export interface GdInfo {
+  gdNumber: string;
+  gdDate: string;
+  sdNumber: string;
+  blNumber: string;
+  exportValue: number | null;
+  blDoc?: StoredFile | null;
+}
+/** Data the exporter shares from their workspace (LC only, simulated). */
+export interface ExporterShare {
+  shared: boolean;
+  totalGross?: number;
+  packages?: number;
+  fi1?: string;
+  fi2?: string;
+  fi3?: string;
+  containers: Record<string, { seal: string; gross: number; net: number; tare: number; temperature: string }>;
+}
+export interface OrderDoc {
+  id: string;
+  type: string;
+  name: string;
+  size: number;
+  at: string;
+  by: string;
+  fromExporter?: boolean;
+}
+export interface Order extends Base {
+  orderId: string;
+  shipperKind: ShipperKind;
+  shipperId: string;
+  serviceTypes: string[];
+  commodityCategory: string;
+  commodityIds: string[];
+  packaging: string;
+  packagingType: string;
+  containerCount: number;
+  destinationCountry: string;
+  destinationPort: string;
+  orderDate: string;
+  notes: string;
+  booking?: Booking | null;
+  containers: OrderContainer[];
+  vessel?: VesselInfo | null;
+  gd?: GdInfo | null;
+  exporter?: ExporterShare | null;
+  documents: OrderDoc[];
+  /** Set by Order Billing (chat 3) once billing is submitted. */
+  billed?: boolean;
+}
+export interface LcWarehouse { id: string; title: string; city: string; address: string }
+export interface LcProfile { categories: string[]; warehouses: LcWarehouse[]; address: string; phone: string; signatory: string }
+
 export interface DB {
   version: number;
   companies: TruckingCompany[];
@@ -177,11 +261,14 @@ export interface DB {
   roles: Role[];
   activity: Activity[];
   notifications: Notification[];
-  counters: { shipperSeq: number };
+  orders: Order[];
+  /** Exporter workspace data for LC shippers, keyed by LC shipper id (simulated). */
+  lcProfiles: Record<string, LcProfile>;
+  counters: { shipperSeq: number; orderSeq: Record<string, number> };
   /** Extra collections later chats add (orders, billing…). */
   [extra: string]: unknown;
 }
 
 export type CollectionName =
   | 'companies' | 'carriers' | 'drivers' | 'commodities' | 'yards' | 'lines' | 'vessels'
-  | 'shippers' | 'premises' | 'users' | 'roles';
+  | 'shippers' | 'premises' | 'users' | 'roles' | 'orders';

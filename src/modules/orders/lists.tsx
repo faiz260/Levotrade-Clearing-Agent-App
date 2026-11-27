@@ -1,0 +1,216 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { L, toast } from '../../ds';
+import { Shell } from '../../app/Shell';
+import { useDb } from '../../store/db';
+import type { Order } from '../../store/types';
+import { STAGES, countryCode } from '../../store/orderRef';
+import { ExportButton, HOME, ListPage, useFirstLoad, type RowAction } from '../../engine/pages';
+import { StatusConfirm } from '../../engine/Confirm';
+import { toggleStatus } from '../../engine/records';
+import { fmtDate } from '../../lib/format';
+import { NotFound } from '../common';
+import { ORDERS, STEP_LABEL, STEP_PATH, docsReason, documentsPending, parseRef, shipperRef, shipperView, stageBadge, stageOf, stepState, type StepId } from './logic';
+import { DocumentsHost, useDocuments } from './documents';
+
+export const kindTag = (kind: 'LC' | 'NLC') => <L.Tag kind={kind === 'LC' ? 'lc' : 'nlc'} label={kind} />;
+
+/* ================= Shipper Order Summary ================= */
+export function OrderSummary() {
+  const db = useDb();
+  const nav = useNavigate();
+  const active = db.orders.filter((o) => o.status === 'active');
+  const groups = new Map<string, Order[]>();
+  db.orders.forEach((o) => { const k = shipperRef(o.shipperKind, o.shipperId); groups.set(k, [...(groups.get(k) || []), o]); });
+  const rows = Array.from(groups.entries()).map(([ref, list]) => {
+    const s = shipperView(db, list[0].shipperKind, list[0].shipperId);
+    const act = list.filter((o) => o.status === 'active');
+    return {
+      id: ref, name: s?.name || '—', code: s?.code || '', kind: list[0].shipperKind, type: list[0].shipperKind,
+      total: list.length, atBooking: act.filter((o) => !!o.booking).length, atInvoice: act.filter((o) => stageOf(o) === 'invoice').length,
+      pending: act.filter((o) => stageOf(o) === 'pending').length,
+      last: list.map((o) => o.orderDate).sort().pop() || '',
+    };
+  }).sort((a, b) => b.last.localeCompare(a.last));
+  type Row = (typeof rows)[number];
+  const stats = [
+    { id: 'sh', icon: 'groups', label: 'Shippers with orders', value: rows.length },
+    { id: 'to', icon: 'inventory_2', label: 'Total orders', value: db.orders.length },
+    { id: 'new', icon: 'hourglass_top', label: 'New orders', value: active.filter((o) => stageOf(o) === 'pending').length },
+    { id: 'docs', icon: 'description', label: 'Documents pending', value: active.filter(documentsPending).length },
+  ];
+  return (
+    <ListPage
+      title="Orders"
+      loadingKey="order-summary"
+      activityHref={`${ORDERS}/activity`}
+      stats={stats}
+      actions={[
+        <ExportButton key="ex" fileName="shipper-order-summary" headers={['Shipper name', 'Shipper type', 'Total orders', 'At booking info', 'At invoice charges']}
+          rows={() => rows.map((r) => [r.name, r.kind, r.total, r.atBooking, r.atInvoice])} />,
+        <L.Button key="add" variant="primary" icon="add" label="Add Order" onClick={() => nav(`${ORDERS}/new`)} />,
+      ]}
+      table={{
+        rows,
+        tabs: [
+          { id: 'all', label: 'All', count: rows.length },
+          { id: 'NLC', label: 'My Shippers', count: rows.filter((r) => r.kind === 'NLC').length, filter: (r: Row) => r.kind === 'NLC' },
+          { id: 'LC', label: 'Levotrade Shippers', count: rows.filter((r) => r.kind === 'LC').length, filter: (r: Row) => r.kind === 'LC' },
+        ],
+        searchPlaceholder: 'Search shipper',
+        columns: [
+          { id: 'name', label: 'Shipper name', type: 'link', priority: 'high', sticky: 'start', minWidth: 240, locked: true, href: (r: Row) => `${ORDERS}/shipper/${r.id}` },
+          { id: 'type', label: 'Shipper type', priority: 'high', render: (r: Row) => kindTag(r.kind) },
+          { id: 'total', label: 'Total orders', type: 'number', align: 'right', priority: 'high' },
+          { id: 'atBooking', label: 'At booking info', type: 'number', align: 'right', priority: 'medium' },
+          { id: 'atInvoice', label: 'At invoice charges', type: 'number', align: 'right', priority: 'medium' },
+          { id: 'last', label: 'Last order', priority: 'low', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.last)}</span> },
+          { id: 'act', label: '', sticky: 'end', width: 96, locked: true, render: (r: Row) => <L.Button size="sm" icon="visibility" label="View" onClick={() => nav(`${ORDERS}/shipper/${r.id}`)} /> },
+        ],
+      }}
+      empty={{ icon: 'inventory_2', title: 'No orders yet', description: 'Create the first order for one of your shippers.', actionLabel: 'Add Order', onAction: () => nav(`${ORDERS}/new`) }}
+    />
+  );
+}
+
+/* ================= Row actions shared by listing and order page ================= */
+export function orderRowActions(o: Order): RowAction[] {
+  const step = (id: StepId, icon: string): RowAction => {
+    const s = stepState(o, id);
+    return { id, label: STEP_LABEL[id], icon, disabled: !s.ok, disabledReason: s.reason, description: s.ok && s.done ? 'Added' : undefined };
+  };
+  return [
+    { id: 'view', label: 'View', icon: 'visibility' },
+    { id: 'edit', label: 'Edit', icon: 'edit' },
+    { id: 'sep1', label: '', separator: true },
+    step('booking', 'directions_boat'),
+    step('tracking', 'route'),
+    step('vessel', 'directions_boat'),
+    ...(o.shipperKind === 'LC' ? [step('gd', 'assignment')] : []),
+    { id: 'sep2', label: '', separator: true },
+    { id: 'documents', label: 'Shipment Documents', icon: 'description' },
+    { id: 'gatepass', label: 'Gate Pass', icon: 'picture_as_pdf', disabled: !o.booking, disabledReason: docsReason(o) },
+    { id: 'vgm', label: 'VGM Undertaking', icon: 'picture_as_pdf', disabled: !o.booking, disabledReason: docsReason(o) },
+    { id: 'sep3', label: '', separator: true },
+    o.status === 'active' ? { id: 'toggle', label: 'Deactivate', icon: 'block', danger: true } : { id: 'toggle', label: 'Activate', icon: 'toggle_on' },
+  ];
+}
+export function useOrderActions() {
+  const nav = useNavigate();
+  const docs = useDocuments();
+  const [toggle, setToggle] = useState<Order | null>(null);
+  const run = (o: Order, id: string) => {
+    if (id === 'view') nav(`${ORDERS}/${o.id}`);
+    else if (id === 'edit') nav(`${ORDERS}/${o.id}/edit`);
+    else if (id in STEP_PATH) nav(`${ORDERS}/${o.id}/${STEP_PATH[id as StepId]}`);
+    else if (id === 'documents' || id === 'gatepass' || id === 'vgm') docs.open(o, id);
+    else if (id === 'toggle') setToggle(o);
+  };
+  const host = (
+    <>
+      <DocumentsHost state={docs} />
+      <StatusConfirm
+        open={!!toggle}
+        activate={toggle?.status === 'inactive'}
+        name={toggle?.orderId || ''}
+        consequence={`${toggle?.orderId} stays in the shipper’s order listing as Inactive and can’t move to its next step until it’s activated.`}
+        onCancel={() => setToggle(null)}
+        onConfirm={() => {
+          const to = toggleStatus('orders', toggle!.id, 'orders', toggle!.id, toggle!.orderId);
+          toast.success(to === 'active' ? 'Order activated' : 'Order deactivated', toggle!.orderId);
+          setToggle(null);
+        }}
+      />
+    </>
+  );
+  return { run, host };
+}
+
+/* ================= Shipper Order Listing ================= */
+export function ShipperOrders() {
+  const { ref } = useParams();
+  const db = useDb();
+  const nav = useNavigate();
+  const loading = useFirstLoad('shipper-orders-' + ref);
+  const acts = useOrderActions();
+  const parsed = parseRef(ref || '');
+  const shipper = parsed ? shipperView(db, parsed.kind, parsed.id) : null;
+  if (!parsed || !shipper) return <NotFound module="Orders" href={ORDERS} />;
+  const orders = db.orders.filter((o) => o.shipperKind === parsed.kind && o.shipperId === parsed.id);
+  const rows = orders.map((o) => {
+    const st = stageOf(o);
+    return {
+      id: o.id, orderId: o.orderId, stage: st, status: o.status, containers: o.containers.map((c) => c.containerNo),
+      containerText: o.containers.map((c) => c.containerNo).join(' '), booking: o.booking?.bookingNo || '',
+      destination: { label: o.destinationPort, code: countryCode(o.destinationCountry) }, destText: `${o.destinationPort}, ${o.destinationCountry}`, country: o.destinationCountry,
+      recDate: o.orderDate, rec: o,
+    };
+  }).sort((a, b) => b.recDate.localeCompare(a.recDate));
+  type Row = (typeof rows)[number];
+  const stages = STAGES.filter((s) => parsed.kind === 'LC' || s.id !== 'gd');
+  const tabs = [
+    { id: 'all', label: 'All', count: rows.length },
+    ...stages.map((s) => ({ id: s.id, label: s.label, count: rows.filter((r) => r.stage === s.id && r.status === 'active').length, filter: (r: Row) => r.stage === s.id && r.status === 'active' })),
+    { id: 'inactive', label: 'Inactive', count: rows.filter((r) => r.status === 'inactive').length, filter: (r: Row) => r.status === 'inactive' },
+  ];
+  const countries = Array.from(new Set(rows.map((r) => r.country))).sort();
+  const docBtns = (r: Row) => (
+    <L.Popover align="start" width={220} ariaLabel="Generate documents"
+      trigger={<L.Button size="sm" icon="picture_as_pdf" label="Generate" menu disabled={!r.rec.booking} disabledReason={docsReason(r.rec)} />}>
+      {(close: () => void) => (
+        <L.ActionMenu static label="Documents"
+          actions={[{ id: 'gatepass', label: 'Gate Pass', icon: 'picture_as_pdf', description: 'One page per container' }, { id: 'vgm', label: 'VGM Undertaking', icon: 'picture_as_pdf', description: 'One per terminal' }]}
+          onSelect={(id: string) => { close(); acts.run(r.rec, id); }} />
+      )}
+    </L.Popover>
+  );
+  const addHref = `${ORDERS}/new?shipper=${ref}`;
+  return (
+    <Shell>
+      <L.PageHeader
+        variant="detail"
+        breadcrumb={[HOME, { label: 'Orders', href: ORDERS }, { label: shipper.name }]}
+        title={shipper.name}
+        status={kindTag(shipper.kind)}
+        actions={[
+          <ExportButton key="ex" fileName={`orders-${shipper.code}`} headers={['Order ID', 'Container No.(s)', 'Booking No.', 'Destination', 'Rec. date', 'Status']}
+            rows={() => rows.map((r) => [r.orderId, r.containerText, r.booking || 'Pending', r.destText, fmtDate(r.recDate), r.status === 'inactive' ? 'Inactive' : stageBadge(r.stage).label])} />,
+          <L.Button key="add" variant="primary" icon="add" label="Add Order" disabled={shipper.status !== 'active'} disabledReason="This shipper is inactive" onClick={() => nav(addHref)} />,
+        ]}
+      />
+      <L.DataTableCard
+        selectable={false}
+        pageSize={10}
+        loading={loading}
+        rows={rows}
+        tabs={tabs}
+        searchPlaceholder="Search order ID, container or booking no."
+        filters={[
+          { id: 'stage', label: 'Operational status', options: stages.map((s) => ({ value: s.id, label: s.label })) },
+          { id: 'country', label: 'Destination country', options: countries.map((c) => ({ value: c, label: c })) },
+          { id: 'recDate', label: 'Rec. date (from – to)', type: 'daterange', icon: 'calendar' },
+        ]}
+        columns={[
+          { id: 'orderId', label: 'Order ID', type: 'link', priority: 'high', sticky: 'start', width: 200, locked: true, href: (r: Row) => `${ORDERS}/${r.id}` },
+          { id: 'containers', label: 'Container No.(s)', priority: 'high', width: 210, render: (r: Row) => (r.containers.length ? <L.TagList items={r.containers.map((c) => ({ label: c }))} max={2} /> : <span className="ca-muted">Pending</span>) },
+          { id: 'booking', label: 'Booking No.', priority: 'high', render: (r: Row) => (r.booking ? <span className="type-table-cell">{r.booking}</span> : <span className="ca-muted">Pending</span>) },
+          { id: 'destination', label: 'Destination', type: 'flag', priority: 'medium', width: 150 },
+          { id: 'recDate', label: 'Rec. date', priority: 'medium', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.recDate)}</span> },
+          { id: 'docs', label: 'Documents', priority: 'medium', width: 140, render: docBtns },
+          {
+            id: 'stage', label: 'Status', priority: 'high', sticky: 'end', width: 190, locked: true,
+            render: (r: Row) => (
+              <div className="lt-cell-status">
+                {r.status === 'inactive' ? <L.StatusBadge status="inactive" /> : <L.StatusBadge {...stageBadge(r.stage)} />}
+                <L.RowActionsButton actions={orderRowActions(r.rec)} onAction={(id: string) => acts.run(r.rec, id)} />
+              </div>
+            ),
+          },
+        ]}
+        empty={<L.EmptyState icon="inventory_2" title="No orders for this shipper yet" description="Create an order to start booking, tracking and documents." action={{ label: 'Add Order', icon: 'add', variant: 'primary', onClick: () => nav(addHref) }} />}
+      />
+      {acts.host}
+    </Shell>
+  );
+}
+

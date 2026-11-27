@@ -7,7 +7,7 @@ import { uid } from '../lib/format';
 /* Seeded in-memory store, persisted to localStorage (one copy per browser). */
 const KEY = 'levotrade-ca-demo';
 const SESSION_KEY = 'levotrade-ca-session';
-const VERSION = 1;
+const VERSION = 2;
 
 function load(): DB {
   try {
@@ -15,11 +15,26 @@ function load(): DB {
     if (raw) {
       const parsed = JSON.parse(raw) as DB;
       if (parsed.version === VERSION) return parsed;
+      if (parsed.version === 1) return migrate1to2(parsed);
     }
   } catch {
     /* fall through to seed */
   }
   return buildSeed();
+}
+
+/** v1 (master data only) → v2: keep the user's master-data edits, add the seeded orders. */
+function migrate1to2(old: DB): DB {
+  const fresh = buildSeed();
+  return {
+    ...old,
+    version: 2,
+    orders: fresh.orders,
+    lcProfiles: fresh.lcProfiles,
+    activity: [...fresh.activity.filter((a) => a.module === 'orders'), ...old.activity],
+    notifications: [...fresh.notifications.filter((n) => n.moduleLabel === 'Orders'), ...old.notifications],
+    counters: { ...old.counters, orderSeq: fresh.counters.orderSeq },
+  };
 }
 
 let state: DB = load();
@@ -32,6 +47,7 @@ function persist() {
     /* storage full (large uploads) — keep working in memory */
   }
 }
+persist();
 function emit() {
   persist();
   listeners.forEach((l) => l());

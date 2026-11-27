@@ -103,6 +103,8 @@ export function FormPage(p: {
   saving?: boolean;
   onSave: () => void;
   children: ReactNode;
+  /** Pop-ups opened from the form (kept outside the <form> element). */
+  overlays?: ReactNode;
 }) {
   const nav = useNavigate();
   const [ask, setAsk] = useState(false);
@@ -117,6 +119,7 @@ export function FormPage(p: {
         </form>
         <L.FormActions sticky onDiscard={leave} onSave={p.onSave} loading={p.saving} />
       </div>
+      {p.overlays}
       <DiscardConfirm open={ask} onKeep={() => setAsk(false)} onDiscard={() => { setAsk(false); nav(p.backTo); }} />
     </Shell>
   );
@@ -132,13 +135,15 @@ export function DetailPage(p: {
   actions: ReactNode[];
   detailsCard?: ReactNode;
   tabs: DetailTabDef[];
+  overflow?: RowAction[];
+  onOverflowSelect?: (id: string) => void;
   children?: ReactNode;
 }) {
   const [sp, setSp] = useSearchParams();
   const tab = sp.get('tab') || p.tabs[0]?.id;
   return (
     <Shell width="detail">
-      <L.PageHeader variant="detail" breadcrumb={p.crumbs} title={p.title} status={p.status} actions={p.actions} />
+      <L.PageHeader variant="detail" breadcrumb={p.crumbs} title={p.title} status={p.status} actions={p.actions} overflow={p.overflow} onOverflowSelect={p.onOverflowSelect} />
       {p.detailsCard}
       <L.DetailTabs tabs={p.tabs} value={tab} onChange={(id: string) => setSp((s) => { s.set('tab', id); return s; }, { replace: true })} />
       {p.children}
