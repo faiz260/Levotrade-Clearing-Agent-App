@@ -1,0 +1,362 @@
+/* Generated from design-system/tokens.json — do not edit by hand. */
+:root {
+  --font-sans: "SF Pro", "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+  --sidebar-bg: var(--brand-primary);
+  --sidebar-glow: #05a1a3;
+  --text-primary: #ffffff;
+  --text-muted: rgba(255, 255, 255, 0.5);
+  --text-label: rgba(255, 255, 255, 0.55);
+  --icon-muted: rgba(255, 255, 255, 0.5);
+  --divider: rgba(255, 255, 255, 0.1);
+  --tree-line: rgba(255, 255, 255, 0.2);
+  --accent: #f2fc2a;
+  --accent-border: rgba(242, 252, 42, 0.05);
+  --accent-deep: #c8d200;
+  --accent-shade: #6b7100;
+  --active-fill: rgba(255, 255, 255, 0.113);
+  --active-fill-edge: rgba(255, 255, 255, 0.03);
+  --active-inner-glow: rgba(255, 255, 255, 0.1);
+  --surface: #ffffff;
+  --ink: var(--neutral-900);
+  --ink-muted: var(--neutral-700);
+  --ink-subtle: rgba(0, 6, 6, 0.3);
+  --primary: var(--brand-primary);
+  --primary-tint: rgba(24, 53, 56, 0.1);
+  --icon-button-bg: #f4f6f7;
+  --page-bg: #f4f6f2;
+  --border-subtle: var(--neutral-200);
+  --divider-control: #e9ecf1;
+  --ink-tertiary: var(--neutral-600);
+  --ink-placeholder: var(--neutral-500);
+  --control-tile-bg: var(--icon-button-bg);
+  --on-primary-tint: rgba(255, 255, 255, 0.1);
+  --stat-label: var(--neutral-600);
+  --stat-icon-bg: var(--primary);
+  --stat-value: var(--neutral-900);
+  --table-header-bg: var(--neutral-50);
+  --table-border: var(--neutral-200);
+  --chip-bg: var(--neutral-100);
+  --pagination-active-bg: var(--border-subtle);
+  --tag-green: #167c68;
+  --tag-blue: #3478b8;
+  --tag-orange: #c25516;
+  --tag-purple: #7952b3;
+  --tag-amber: #8d7412;
+  --tag-brown: #b85c25;
+  --tag-navy: #285b9a;
+  --tag-pink: #b83e70;
+  --status-success: var(--success-text);
+  --status-danger: var(--danger-text);
+  --status-neutral: var(--neutral-600);
+  --overlay: rgba(0, 6, 6, 0.24);
+  --module-icon-bg: #023e3f;
+  --ink-description: var(--neutral-500);
+  --section-divider: rgba(0, 0, 0, 0.05);
+  --widget-bg: rgba(255, 255, 255, 0.13);
+  --widget-label: rgba(255, 255, 255, 0.9);
+  --welcome-subtitle: rgba(255, 255, 255, 0.78);
+  --widget-value-fade: rgba(255, 255, 255, 0.5);
+  --ink-link: #154447;
+  --icon-expand: #5e6767;
+  --icon-copy: #879797;
+  --detail-head-bg: var(--primary);
+  --expanded-row-bg: #f1fcf8;
+  --field-required: var(--danger-text);
+  --ink-qualifier: var(--neutral-500);
+  --input-border: var(--border-input);
+  --input-disabled-bg: var(--border-subtle);
+  --icon-input: #738181;
+  --subpanel-bg: #f8fafb;
+  --dropzone-bg: var(--border-subtle);
+  --section-strip-bg: var(--module-icon-bg);
+  --global-search-bg: #edf1f2;
+  --global-search-icon: var(--module-icon-bg);
+  --record-border-start: rgba(242, 252, 42, 0.15);
+  --record-border-end: rgba(2, 62, 63, 0.15);
+  --record-wash-start: rgba(242, 252, 42, 0.08);
+  --record-wash-end: rgba(2, 62, 63, 0.08);
+  --doc-thumb-bg: #f7f8fa;
+  --doc-page-head: var(--sidebar-bg);
+  --doc-page-line: #dde1e1;
+  --doc-page-subline: #c9cfcf;
+  --doc-page-band: #e8f0f0;
+  --doc-overlay: rgba(24, 53, 56, 0.55);
+  --doc-pdf: #d92d20;
+  --doc-pdf-bg: #fdecec;
+  --map-water: #deeced;
+  --map-land: #ffffff;
+  --map-coast: #cfdcdc;
+  --map-grid: rgba(2, 62, 63, 0.04);
+  --map-border: rgba(2, 62, 63, 0.12);
+  --map-route: var(--module-icon-bg);
+  --map-origin-ring: #cce0e0;
+  --map-place: rgba(2, 62, 63, 0.35);
+  --map-water-label: rgba(2, 62, 63, 0.45);
+  --route-bg: rgba(255, 255, 255, 0.7);
+  --status-warning: var(--warning-text);
+  --status-info: var(--info-text);
+  --toast-success: var(--success-text);
+  --toast-danger: var(--danger-text);
+  --toast-info: var(--info-text);
+  --skeleton-base: #eef1f1;
+  --skeleton-shine: #f7f9f9;
+  --record-stat-bg: rgba(255, 255, 255, 0.75);
+  --sumcard-bg: var(--subpanel-bg);
+  --field-todo-bg: #fdfee2;
+  --field-todo-border: #c3cb16;
+  --field-todo-mark: var(--accent);
+  --field-prefill-bg: #f2f5f5;
+  --notice-bg: var(--info-bg);
+  --notice-ink: var(--info-text);
+  --notice-accent-bg: var(--accent);
+  --notice-accent-ink: var(--primary);
+  --neutral-50: #F9FAFB;
+  --neutral-100: #F3F4F6;
+  --neutral-200: #E5E7EB;
+  --neutral-300: #D1D5DB;
+  --neutral-400: #9CA3AF;
+  --neutral-500: #6B7280;
+  --neutral-600: #4B5563;
+  --neutral-700: #374151;
+  --neutral-800: #1F2937;
+  --neutral-900: #111827;
+  --brand-primary: #183538;
+  --brand-primary-hover: #163134;
+  --brand-on-primary: #ffffff;
+  --brand-tint: rgba(24, 53, 56, 0.08);
+  --focus-ring: var(--brand-primary);
+  --success-text: #15803D;
+  --success-bg: #F0FDF4;
+  --success-border: #16A34A;
+  --warning-text: #C2410C;
+  --warning-bg: #FFF7ED;
+  --warning-border: #EA580C;
+  --danger-text: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --danger-border: #DC2626;
+  --info-text: #1D4ED8;
+  --info-bg: #EFF6FF;
+  --info-border: #2563EB;
+  --danger-solid: #DC2626;
+  --danger-solid-hover: #B91C1C;
+  --error-text: var(--danger-text);
+  --error-border: var(--danger-border);
+  --icon-clients: #1D4ED8;
+  --icon-clients-bg: rgba(29, 78, 216, 0.12);
+  --icon-billing: #15803D;
+  --icon-billing-bg: rgba(21, 128, 61, 0.12);
+  --icon-config: #7C3AED;
+  --icon-config-bg: rgba(124, 58, 237, 0.12);
+  --icon-access: #C2410C;
+  --icon-access-bg: rgba(194, 65, 12, 0.12);
+  --icon-masterdata: #0F766E;
+  --icon-masterdata-bg: rgba(15, 118, 110, 0.12);
+  --border-input: #EFF1F5;
+  --hero-gradient-start: rgba(242, 252, 42, 0.08);
+  --hero-gradient-end: rgba(2, 62, 63, 0.08);
+  --hero-tile-bg: rgba(255, 255, 255, 0.75);
+  --topbar-search-bg: #EDF1F2;
+  --border-input-hover: #D5DAE0;
+  --status-success-bar: #42A949;
+  --status-warning-bar: #EA580C;
+  --status-danger-bar: #DC2626;
+  --status-info-bar: #2563EB;
+  --status-neutral-bar: #8A919C;
+  --tag-lc: var(--success-text);
+  --tag-nlc: var(--info-text);
+  --tag-carrier: var(--warning-text);
+  --tag-na: var(--neutral-700);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --tree-line-offset: 20px;
+  --sub-item-indent: 21px;
+  --branch-length: 11px;
+  --field-label-gap: 6px;
+  --form-col-gap: 16px;
+  --form-row-gap: 20px;
+  --section-padding: 16px;
+  --form-long-gap: 16px;
+  --form-long-row-gap: 24px;
+  --detail-col-gap: 20px;
+  --detail-row-gap: 16px;
+  --sidebar-width-expanded: 232px;
+  --sidebar-width-collapsed: 48px;
+  --nav-item-height: 36px;
+  --rail-item-size: 32px;
+  --icon-size: 16px;
+  --toggle-icon-size: 20px;
+  --logo-height: 32px;
+  --logo-mark-size: 36px;
+  --indicator-width: 4px;
+  --indicator-height: 22px;
+  --flyout-width: 216px;
+  --topbar-height: 48px;
+  --control-height: 36px;
+  --topbar-field-height: 32px;
+  --icon-button-size: 28px;
+  --workspace-mark-size: 26px;
+  --button-height: 32px;
+  --button-tile-size: 24px;
+  --button-height-lg: 36px;
+  --button-tile-size-lg: 28px;
+  --stat-icon-size: 36px;
+  --table-row-height: 68px;
+  --table-row-height-compact: 44px;
+  --table-head-height: 32px;
+  --thumb-size: 40px;
+  --tag-height: 22px;
+  --chip-height: 16px;
+  --count-size: 20px;
+  --row-action-size: 32px;
+  --search-width: 280px;
+  --panel-width: 360px;
+  --welcome-height: 130px;
+  --widget-width: 210px;
+  --module-icon-size: 36px;
+  --module-card-height: 66px;
+  --detail-row-height: 30px;
+  --expand-toggle-size: 16px;
+  --flag-size: 20px;
+  --copy-icon-size: 12px;
+  --detail-inset: 28px;
+  --input-height: 32px;
+  --textarea-height: 98px;
+  --dropzone-height: 192px;
+  --form-max-width: 1144px;
+  --page-max-width: 960px;
+  --section-strip-height: 48px;
+  --form-field-width: 271.5px;
+  --global-search-width: 225px;
+  --global-search-panel-width: 400px;
+  --stat-icon-glyph: 20px;
+  --section-icon-size: 20px;
+  --bank-logo-size: 24px;
+  --record-badge-height: 24px;
+  --doc-thumb-height: 152px;
+  --doc-page-width: 118px;
+  --doc-type-size: 32px;
+  --doc-action-size: 28px;
+  --map-height: 176px;
+  --map-pin-size: 10px;
+  --progress-height: 6px;
+  --modal-sm: 480px;
+  --modal-md: 640px;
+  --modal-lg: 800px;
+  --record-map-width: 460px;
+  --modal-xl: 1040px;
+  --icon-xs: 16px;
+  --icon-sm: 18px;
+  --icon-md: 20px;
+  --icon-xl: 40px;
+  --button-height-sm: 32px;
+  --button-height-md: 36px;
+  --stat-card-height: 72px;
+  --back-button-size: 36px;
+  --row-height: 48px;
+  --row-height-compact: 40px;
+  --modal-max-height: 85vh;
+  --drawer-width: 400px;
+  --drawer-width-activity: 440px;
+  --drawer-width-form: 640px;
+  --quick-create-width: 260px;
+  --detail-max-width: 1144px;
+  --radius-item: 8px;
+  --radius-item-active: 10px;
+  --radius-indicator: 4px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-tile: 4px;
+  --radius-status: 6px;
+  --radius-full: 999px;
+  --radius-module-icon: 6px;
+  --radius-tag: 6px;
+  --shadow-item: 0px 1px 1px 0px rgba(0, 0, 0, 0.05);
+  --shadow-active-inner: inset 0px 0px 2px 0px rgba(255, 255, 255, 0.1), inset 0px 0px 2px 0px rgba(255, 255, 255, 0.1);
+  --shadow-flyout: 0px 8px 24px 0px rgba(0, 0, 0, 0.35);
+  --shadow-control: 0px 1px 2px 0px rgba(146, 146, 146, 0.05);
+  --shadow-panel: -8px 0px 32px 0px rgba(0, 6, 6, 0.12);
+  --shadow-menu: 0px 8px 24px 0px rgba(0, 6, 6, 0.12);
+  --shadow-input: 0 1px 2px 0 rgba(146, 146, 146, 0.05);
+  --shadow-doc-page: 0px 2px 8px 0px rgba(0, 26, 26, 0.1);
+  --shadow-map-label: 0px 2px 6px 0px rgba(0, 26, 26, 0.12);
+  --border-active-width: 0.7px;
+  --border-hairline: 1px;
+  --border-control: 1px;
+  --border-tab-active: 1.5px;
+  --glow-opacity-strong: 0.2;
+  --glow-opacity-soft: 0.15;
+  --glow-blur-lg: 104px;
+  --glow-blur-md: 88px;
+}
+
+.type-nav-item { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 510; letter-spacing: -0.56px; }
+.type-nav-sub-item { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 400; letter-spacing: -0.56px; }
+.type-nav-sub-item-active { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 510; letter-spacing: -0.56px; }
+.type-section-label { font-family: var(--font-sans); font-size: 10px; line-height: 1.4; font-weight: 510; letter-spacing: 1.1px; }
+.type-topbar-label { font-family: var(--font-sans); font-size: 14px; line-height: 1; font-weight: 510; letter-spacing: -0.56px; }
+.type-topbar-caption { font-family: var(--font-sans); font-size: 12px; line-height: 1; font-weight: 400; letter-spacing: -0.48px; }
+.type-gsearch { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 400; letter-spacing: -0.48px; }
+.type-page-title { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.48px; }
+.type-breadcrumb { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: normal; }
+.type-breadcrumb-current { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: normal; }
+.type-button { font-family: var(--font-sans); font-size: 13px; line-height: 16px; font-weight: 500; letter-spacing: normal; }
+.type-button-strong { font-family: var(--font-sans); font-size: 14px; line-height: 18px; font-weight: 500; letter-spacing: normal; }
+.type-control { font-family: var(--font-sans); font-size: 12px; line-height: 1; font-weight: 400; letter-spacing: -0.48px; }
+.type-stat-label { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: normal; }
+.type-stat-value { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.48px; }
+.type-tab { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 400; letter-spacing: -0.48px; }
+.type-tab-active { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 510; letter-spacing: -0.48px; }
+.type-count { font-family: var(--font-sans); font-size: 10px; line-height: 1; font-weight: 510; letter-spacing: -0.4px; }
+.type-table-head { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 510; letter-spacing: -0.48px; }
+.type-table-cell { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 400; letter-spacing: -0.56px; }
+.type-tag { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: normal; }
+.type-status { font-family: var(--font-sans); font-size: 14px; line-height: 1; font-weight: 510; letter-spacing: -0.56px; }
+.type-panel-title { font-family: var(--font-sans); font-size: 16px; line-height: 1.2; font-weight: 600; letter-spacing: -0.64px; }
+.type-detail-head { font-family: var(--font-sans); font-size: 12px; line-height: 1.2; font-weight: 510; letter-spacing: -0.48px; }
+.type-detail-total { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 600; letter-spacing: -0.56px; }
+.type-detail-total-value { font-family: var(--font-sans); font-size: 14px; line-height: 1.2; font-weight: 600; letter-spacing: -0.56px; }
+.type-modal-title { font-family: var(--font-sans); font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: -0.27px; }
+.type-heading { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.16px; }
+.type-body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: normal; }
+.type-label { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: normal; }
+.type-supporting { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 400; letter-spacing: normal; }
+.type-small { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: normal; }
+.type-small-strong { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: normal; }
+.type-welcome-title { font-family: var(--font-sans); font-size: 32px; line-height: 1; font-weight: 600; letter-spacing: -1.28px; }
+.type-welcome-subtitle { font-family: var(--font-sans); font-size: 14px; line-height: 1.3; font-weight: 400; letter-spacing: 0px; }
+.type-widget-value { font-family: var(--font-sans); font-size: 28px; line-height: 1; font-weight: 510; letter-spacing: -1.12px; }
+.type-widget-label { font-family: var(--font-sans); font-size: 12px; line-height: 1.3; font-weight: 400; letter-spacing: -0.48px; }
+.type-module-title { font-family: var(--font-sans); font-size: 14px; line-height: 1.4286; font-weight: 510; letter-spacing: -0.56px; }
+.type-module-desc { font-family: var(--font-sans); font-size: 12px; line-height: 1.3333; font-weight: 400; letter-spacing: -0.48px; }
+.type-form-title { font-family: var(--font-sans); font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.48px; }
+.type-form-description { font-family: var(--font-sans); font-size: 12px; line-height: 1.3333; font-weight: 400; letter-spacing: -0.48px; }
+.type-section-title { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.16px; }
+.type-section-number { font-family: var(--font-sans); font-size: 14px; line-height: 1.4286; font-weight: 510; letter-spacing: -0.56px; }
+.type-field-label { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: normal; }
+.type-field-value { font-family: var(--font-sans); font-size: 12px; line-height: 1.3333; font-weight: 400; letter-spacing: -0.48px; }
+.type-field-caption { font-family: var(--font-sans); font-size: 12px; line-height: 1.3333; font-weight: 400; letter-spacing: -0.48px; }
+.type-section-strip-title { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.16px; }
+.type-section-marker { font-family: var(--font-sans); font-size: 12px; line-height: 1.4286; font-weight: 510; letter-spacing: -0.48px; }
+.type-record-title { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 510; letter-spacing: -0.64px; }
+.type-record-meta { font-family: var(--font-sans); font-size: 12px; line-height: 20px; font-weight: 400; letter-spacing: -0.48px; }
+.type-record-stat { font-family: var(--font-sans); font-size: 16px; line-height: 20px; font-weight: 510; letter-spacing: -0.64px; }
+.type-detail-label { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: -0.48px; }
+.type-detail-value { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: -0.56px; }
+.type-doc-name { font-family: var(--font-sans); font-size: 14px; line-height: normal; font-weight: 510; letter-spacing: -0.28px; }
+.type-doc-meta { font-family: var(--font-sans); font-size: 12px; line-height: normal; font-weight: 400; letter-spacing: -0.24px; }
+.type-route-caption { font-family: var(--font-sans); font-size: 12px; line-height: normal; font-weight: 400; letter-spacing: normal; }
+.type-route-place { font-family: var(--font-sans); font-size: 14px; line-height: normal; font-weight: 510; letter-spacing: normal; }
+.type-route-mode { font-family: var(--font-sans); font-size: 11px; line-height: normal; font-weight: 510; letter-spacing: normal; }
+.type-map-label { font-family: var(--font-sans); font-size: 11px; line-height: normal; font-weight: 510; letter-spacing: normal; }
+.type-map-caption { font-family: var(--font-sans); font-size: 10px; line-height: normal; font-weight: 400; letter-spacing: normal; }
+.type-map-country { font-family: var(--font-sans); font-size: 9px; line-height: normal; font-weight: 510; letter-spacing: 1.08px; }
+.type-map-water { font-family: var(--font-sans); font-size: 10px; line-height: normal; font-weight: 400; letter-spacing: normal; }
+.type-alert-text { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: -0.26px; }
+.type-toast-title { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 510; letter-spacing: -0.26px; }
+.type-toast-text { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: -0.24px; }
+.type-tooltip { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: -0.24px; }
