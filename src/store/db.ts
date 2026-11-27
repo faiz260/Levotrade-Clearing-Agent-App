@@ -7,7 +7,7 @@ import { uid } from '../lib/format';
 /* Seeded in-memory store, persisted to localStorage (one copy per browser). */
 const KEY = 'levotrade-ca-demo';
 const SESSION_KEY = 'levotrade-ca-session';
-const VERSION = 2;
+const VERSION = 3;
 
 function load(): DB {
   try {
@@ -15,7 +15,8 @@ function load(): DB {
     if (raw) {
       const parsed = JSON.parse(raw) as DB;
       if (parsed.version === VERSION) return parsed;
-      if (parsed.version === 1) return migrate1to2(parsed);
+      if (parsed.version === 2) return migrate2to3(parsed);
+      if (parsed.version === 1) return migrate2to3(migrate1to2(parsed));
     }
   } catch {
     /* fall through to seed */
@@ -34,6 +35,26 @@ function migrate1to2(old: DB): DB {
     activity: [...fresh.activity.filter((a) => a.module === 'orders'), ...old.activity],
     notifications: [...fresh.notifications.filter((n) => n.moduleLabel === 'Orders'), ...old.notifications],
     counters: { ...old.counters, orderSeq: fresh.counters.orderSeq },
+  };
+}
+
+/** v2 (orders) → v3: keep the user's edits, add seeded billing, ledger and payments. Orders the user
+ *  moved on keep their data; seeded billings are attached only to orders that still exist. */
+function migrate2to3(old: DB): DB {
+  const fresh = buildSeed();
+  const ids = new Set(old.orders.map((o) => o.id));
+  const billings = fresh.billings.filter((b) => ids.has(b.orderId));
+  const billed = new Set(billings.filter((b) => b.status === 'submitted').map((b) => b.orderId));
+  return {
+    ...old,
+    version: 3,
+    orders: old.orders.map((o) => (billed.has(o.id) ? { ...o, billed: true } : o)),
+    billings,
+    ledger: fresh.ledger.filter((e) => !e.orderId || ids.has(e.orderId)),
+    payments: fresh.payments.filter((p) => p.allocations.every((a) => ids.has(a.orderId))),
+    activity: [...fresh.activity.filter((a) => a.module === 'billing'), ...old.activity],
+    notifications: [...fresh.notifications.filter((n) => n.moduleLabel === 'Shipper Ledger'), ...old.notifications],
+    counters: { ...old.counters, receiptSeq: fresh.counters.receiptSeq },
   };
 }
 

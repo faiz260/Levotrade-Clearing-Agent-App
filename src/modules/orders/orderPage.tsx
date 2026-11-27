@@ -164,7 +164,11 @@ export function OrderPage() {
     },
   ];
 
-  const nextBtn = next ? (() => { const st = stepState(o, next); return <L.Button key="nx" variant="primary" icon="add" label={`Add ${STEP_LABEL[next]}`} disabled={!st.ok} disabledReason={st.reason} onClick={() => goStep(next)} />; })() : null;
+  const nextBtn = next
+    ? (() => { const st = stepState(o, next); return <L.Button key="nx" variant="primary" icon="add" label={`Add ${STEP_LABEL[next]}`} disabled={!st.ok} disabledReason={st.reason} onClick={() => goStep(next)} />; })()
+    : o.status === 'active' && (stage === 'invoice' || stage === 'completed')
+      ? <L.Button key="bl" variant="primary" icon={stage === 'invoice' ? 'request_quote' : 'receipt_long'} label={stage === 'invoice' ? 'Open Billing' : 'View Billing'} onClick={() => nav(`/order-billings/${o.id}`)} />
+      : null;
   return (
     <DetailPage
       title={o.orderId}

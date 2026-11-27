@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, type ReactNode } from 'react';
+import { DocRow, PrintablePdf } from '../../engine/print';
 import { L, toast } from '../../ds';
 import { getDb, mutate, useDb } from '../../store/db';
 import type { DB, Order, OrderDoc } from '../../store/types';
@@ -80,34 +80,21 @@ function ShipmentDocuments({ order, onClose }: { order: Order; onClose: () => vo
 }
 
 /* ================= Gate Pass & VGM (HTML print views) ================= */
-function printPages() {
-  document.body.classList.add('ca-print');
-  const done = () => { document.body.classList.remove('ca-print'); window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done);
-  setTimeout(() => window.print(), 50);
-}
-
 function GeneratedDoc({ order, kind, onClose }: { order: Order; kind: 'gatepass' | 'vgm'; onClose: () => void }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setReady(true), 900); return () => clearTimeout(t); }, []);
   const db = getDb();
   const pages = kind === 'gatepass' ? gatePassPages(db, order) : vgmPages(db, order);
-  const fileName = `${kind === 'gatepass' ? 'GATE_PASS' : 'SHIPPER_VGM_UNDERTAKING'}-${order.orderId}.pdf`;
-  if (!ready) return <L.GeneratingCard title={kind === 'gatepass' ? 'Generating gate passes…' : 'Generating VGM undertakings…'} text={`${order.orderId} · one ${kind === 'gatepass' ? 'page per container' : 'undertaking per terminal'}`} />;
-  const pageEls = pages.map((p, i) => <div key={i} className="ca-doc-page">{p}<span className="ca-doc-page__no">Page {i + 1} of {pages.length}</span></div>);
   return (
-    <>
-      <L.PdfPreviewDialog fileName={fileName} title={kind === 'gatepass' ? 'Gate Pass' : 'VGM Undertaking'} pages={pages.length} onClose={onClose} onDownload={printPages}>
-        {pageEls}
-      </L.PdfPreviewDialog>
-      {createPortal(<div className="ca-print-area">{pageEls}</div>, document.body)}
-    </>
+    <PrintablePdf
+      fileName={`${kind === 'gatepass' ? 'GATE_PASS' : 'SHIPPER_VGM_UNDERTAKING'}-${order.orderId}.pdf`}
+      title={kind === 'gatepass' ? 'Gate Pass' : 'VGM Undertaking'}
+      generating={{ title: kind === 'gatepass' ? 'Generating gate passes…' : 'Generating VGM undertakings…', text: `${order.orderId} · one ${kind === 'gatepass' ? 'page per container' : 'undertaking per terminal'}` }}
+      pages={pages}
+      onClose={onClose}
+    />
   );
 }
 
-const Row = ({ label, value }: { label: string; value?: ReactNode }) => (
-  <tr><th>{label}</th><td>{value === undefined || value === null || value === '' ? '' : value}</td></tr>
-);
+const Row = DocRow;
 
 export function gatePassPages(db: DB, o: Order): ReactNode[] {
   const shipper = orderShipper(db, o);

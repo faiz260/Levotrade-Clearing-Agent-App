@@ -1,3 +1,4 @@
+import { buildBilling } from './seedBilling';
 import type { Activity, Base, DB, Notification, Perm, Role, Status, User } from './types';
 import { ASSIGNED_MODULES } from './constants';
 import { buildOrders, LC_PROFILES } from './seedOrders';
@@ -220,10 +221,15 @@ export function buildSeed(): DB {
     { id: 'n5', module: 'clients', icon: 'inventory_2', message: 'Mujahid Seafoods shared the Bill of Lading for OD-MJS-1911-000001', at: at(22, 12, 10), unread: true, href: '/orders/od1?tab=documents', moduleLabel: 'Orders' },
     { id: 'n6', module: 'warning', icon: 'hourglass_top', message: 'Al-Hilal Exports hasn’t shared weights for OD-ALH-1311-000010 yet', at: at(26, 9, 40), unread: true, href: '/orders/od4?tab=gd', moduleLabel: 'Orders' },
   );
+  const bill = buildBilling(ord.orders);
+  notifications.unshift(
+    { id: 'n7', module: 'billing', icon: 'payments', message: 'Ayesha Khan recorded RCPT-000001 · PKR 40,000.00 from Mujahid Seafoods', at: at(26, 10, 5), unread: true, href: '/settlement-management/shipper-ledger/lc-lc2', moduleLabel: 'Shipper Ledger' },
+  );
   return {
-    version: 2,
+    version: 3,
     companies, carriers, drivers, commodities, yards, lines, vessels, shippers, premises, lcShippers, users, roles,
     orders: ord.orders, lcProfiles: LC_PROFILES,
-    activity: [...ord.activity, ...activity], notifications, counters: { shipperSeq: shippers.length, orderSeq: ord.orderSeq },
+    billings: bill.billings, ledger: bill.ledger, payments: bill.payments,
+    activity: [...bill.activity, ...ord.activity, ...activity], notifications, counters: { shipperSeq: shippers.length, orderSeq: ord.orderSeq, receiptSeq: bill.receiptSeq },
   };
 }

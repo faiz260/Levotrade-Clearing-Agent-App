@@ -87,6 +87,7 @@ export function orderRowActions(o: Order): RowAction[] {
     step('tracking', 'route'),
     step('vessel', 'directions_boat'),
     ...(o.shipperKind === 'LC' ? [step('gd', 'assignment')] : []),
+    { id: 'billing', label: 'Order Billing', icon: 'request_quote', disabled: !(o.status === 'active' && (stageOf(o) === 'invoice' || stageOf(o) === 'completed')), disabledReason: o.status !== 'active' ? 'Activate this order first' : 'Available at Invoice Charges', description: o.billed ? 'Submitted' : undefined },
     { id: 'sep2', label: '', separator: true },
     { id: 'documents', label: 'Shipment Documents', icon: 'description' },
     { id: 'gatepass', label: 'Gate Pass', icon: 'picture_as_pdf', disabled: !o.booking, disabledReason: docsReason(o) },
@@ -104,6 +105,7 @@ export function useOrderActions() {
     else if (id === 'edit') nav(`${ORDERS}/${o.id}/edit`);
     else if (id in STEP_PATH) nav(`${ORDERS}/${o.id}/${STEP_PATH[id as StepId]}`);
     else if (id === 'documents' || id === 'gatepass' || id === 'vgm') docs.open(o, id);
+    else if (id === 'billing') nav(`/order-billings/${o.id}`);
     else if (id === 'toggle') setToggle(o);
   };
   const host = (

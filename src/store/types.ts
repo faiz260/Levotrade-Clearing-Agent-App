@@ -245,6 +245,91 @@ export interface Order extends Base {
 export interface LcWarehouse { id: string; title: string; city: string; address: string }
 export interface LcProfile { categories: string[]; warehouses: LcWarehouse[]; address: string; phone: string; signatory: string }
 
+/* ---------- Order Billing (FR-09) & Settlement ---------- */
+export type ServiceKey = 'ca' | 'ff';
+export interface ChargeLine {
+  id: string;
+  /** Expense head name, or the label of an additional charge. */
+  head: string;
+  service: ServiceKey;
+  /** PKR / USD money, or DAYS (Plugin Days: a count, not money). */
+  currency: 'PKR' | 'USD' | 'DAYS';
+  actualPaid: number | null;
+  /** Same as paid: bill to shipper is locked to the actual paid. */
+  same: boolean;
+  billToShipper: number | null;
+  /** Additional charge from Add Charges; its Expense Type decides the carrier cost. */
+  additional?: boolean;
+  expenseType?: 'carrier' | 'na';
+}
+export interface ServiceTax { serviceAmount: number | null; salesTax: number | null }
+export type InvoiceKind = 'consolidated' | 'ca' | 'ff';
+export interface InvoiceSnapshot {
+  lines: ChargeLine[];
+  tax: Record<ServiceKey, ServiceTax>;
+  exchangeRate: number | null;
+  rateDate: string;
+}
+export interface Invoice {
+  number: string;
+  kind: InvoiceKind;
+  issuedAt: string;
+  /** PKR total of this invoice (bill to shipper + sales tax). */
+  amount: number;
+  serviceAmount: number;
+  salesTax: number;
+  status: 'current' | 'replaced';
+  replacedBy?: string;
+  snapshot: InvoiceSnapshot;
+}
+export interface Billing {
+  id: string;
+  /** Order record id. */
+  orderId: string;
+  status: 'draft' | 'submitted';
+  lines: ChargeLine[];
+  tax: Record<ServiceKey, ServiceTax>;
+  arrangement: 'consolidated' | 'separate';
+  exchangeRate: number | null;
+  rateDate: string;
+  invoices: Invoice[];
+  /** PKR posted to the shipper ledger for this order so far. */
+  postedTotal: number;
+  /** Carrier cost (actual paid) at the last submission. */
+  postedCarrierCost: number;
+  submittedAt?: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+export interface LedgerEntry {
+  id: string;
+  shipperKind: ShipperKind;
+  shipperId: string;
+  /** Order record id; empty for advances. */
+  orderId?: string;
+  date: string;
+  kind: 'invoice' | 'adjustment' | 'payment';
+  ref: string;
+  description: string;
+  debit: number;
+  credit: number;
+}
+export interface Payment {
+  id: string;
+  receiptNo: string;
+  shipperKind: ShipperKind;
+  shipperId: string;
+  date: string;
+  amount: number;
+  method: string;
+  bank: string;
+  reference: string;
+  notes: string;
+  allocations: { orderId: string; amount: number }[];
+  createdAt: string;
+  createdBy: string;
+}
+
 export interface DB {
   version: number;
   companies: TruckingCompany[];
@@ -264,7 +349,10 @@ export interface DB {
   orders: Order[];
   /** Exporter workspace data for LC shippers, keyed by LC shipper id (simulated). */
   lcProfiles: Record<string, LcProfile>;
-  counters: { shipperSeq: number; orderSeq: Record<string, number> };
+  billings: Billing[];
+  ledger: LedgerEntry[];
+  payments: Payment[];
+  counters: { shipperSeq: number; orderSeq: Record<string, number>; receiptSeq?: number };
   /** Extra collections later chats add (orders, billing…). */
   [extra: string]: unknown;
 }

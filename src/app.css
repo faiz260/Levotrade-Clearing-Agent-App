@@ -47,10 +47,10 @@ html, body { margin: 0; background: var(--page-bg); font-family: var(--font-sans
 .ca-auth__brand-text { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); max-width: 420px; }
 .ca-auth__brand-text h2 { margin: var(--space-2) 0 0; font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.64px; }
 .ca-auth__brand-text p { margin: 0; font-size: 15px; line-height: 22px; color: var(--welcome-subtitle); }
-.ca-auth__brand .lt-workspace { background: rgba(255, 255, 255, 0.92); border-radius: 8px; padding: 4px 10px 4px 4px; }
+.ca-auth__brand .lt-workspace { background: var(--surface); border-radius: var(--radius-control); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); }
 .ca-auth__foot { position: relative; margin: 0; font-size: 12px; color: var(--text-muted); }
 .ca-auth__main { display: flex; align-items: center; justify-content: center; padding: var(--space-8) var(--space-6); }
-.ca-auth__card { box-sizing: border-box; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-8); border: 1px solid var(--neutral-200); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 12px 32px -20px rgba(17, 24, 39, 0.25); }
+.ca-auth__card { box-sizing: border-box; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-8); border: 1px solid var(--neutral-200); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-menu); }
 .ca-auth__card--center { align-items: center; text-align: center; }
 .ca-auth__title { margin: 0; color: var(--neutral-900); }
 .ca-auth__sub { margin: var(--space-1) 0 0; font-size: 14px; line-height: 20px; color: var(--neutral-600); }
@@ -76,7 +76,7 @@ html, body { margin: 0; background: var(--page-bg); font-family: var(--font-sans
 .ca-perm-table tr:last-child td { border-bottom: 0; }
 .ca-perm-wrap { overflow: hidden; border: 1px solid var(--neutral-200); border-radius: var(--radius-card); background: var(--surface); }
 .ca-perm-wrap.is-invalid { border-color: var(--danger-border); }
-.ca-perm-msg { display: flex; align-items: center; gap: 4px; margin: var(--space-1) 0 0; font-size: 12px; line-height: 16px; color: var(--danger-text); }
+.ca-perm-msg { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-1) 0 0; font-size: 12px; line-height: 16px; color: var(--danger-text); }
 .ca-perm-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .ca-perm-toolbar p { margin: 0; font-size: 13px; color: var(--neutral-500); }
 
@@ -99,29 +99,29 @@ html, body { margin: 0; background: var(--page-bg); font-family: var(--font-sans
 
 /* Gate Pass / VGM print views (A4 at 72 dpi in the preview) */
 .lt-pdf-viewer .ca-doc-page { width: min(595px, 100%); }
-.ca-doc-page { flex: none; position: relative; box-sizing: border-box; aspect-ratio: 210 / 297; padding: 36px 40px 44px; background: #fff; box-shadow: 0 1px 3px rgba(17, 24, 39, .12); color: #111827; font: 400 10px/14px var(--font-sans); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
-.ca-doc-head { text-align: center; border-bottom: 1px solid #111827; padding-bottom: 8px; display: flex; flex-direction: column; gap: 1px; }
+.ca-doc-page { flex: none; position: relative; box-sizing: border-box; aspect-ratio: 210 / 297; padding: 36px 40px 44px; background: var(--surface); box-shadow: var(--shadow-doc-page); color: var(--neutral-900); font: 400 10px/14px var(--font-sans); display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.ca-doc-head { text-align: center; border-bottom: 1px solid var(--neutral-900); padding-bottom: 8px; display: flex; flex-direction: column; gap: 1px; }
 .ca-doc-head__name { font-size: 14px; line-height: 18px; font-weight: 600; }
 .ca-doc-title { margin: 4px 0 0; text-align: center; font-size: 16px; line-height: 20px; font-weight: 600; letter-spacing: 2px; }
-.ca-doc-subtitle { margin: 0; text-align: center; font-size: 10px; color: #4B5563; }
+.ca-doc-subtitle { margin: 0; text-align: center; font-size: 10px; color: var(--neutral-600); }
 .ca-doc-h3 { margin: 0; text-align: center; font-size: 11px; font-weight: 600; }
 .ca-doc-kv { width: 100%; border-collapse: collapse; }
-.ca-doc-kv th, .ca-doc-kv td { border: 1px solid #9CA3AF; padding: 3px 6px; text-align: left; vertical-align: top; font-size: 10px; line-height: 13px; }
-.ca-doc-kv th { width: 42%; font-weight: 500; background: #F3F4F6; }
+.ca-doc-kv th, .ca-doc-kv td { border: 1px solid var(--neutral-400); padding: 3px 6px; text-align: left; vertical-align: top; font-size: 10px; line-height: 13px; }
+.ca-doc-kv th { width: 42%; font-weight: 500; background: var(--neutral-100); }
 .ca-doc-kv--ref th { width: 30%; }
-.ca-doc-kv__cap { background: #E5E7EB !important; font-weight: 600 !important; }
-.ca-doc-cert { margin: 0; padding: 6px 8px; border: 1px solid #9CA3AF; font-style: italic; }
+.ca-doc-kv__cap { background: var(--neutral-200) !important; font-weight: 600 !important; }
+.ca-doc-cert { margin: 0; padding: 6px 8px; border: 1px solid var(--neutral-400); font-style: italic; }
 .ca-doc-sign { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; }
 .ca-doc-sign > div { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 9.5px; }
 .ca-doc-sign--right { justify-content: flex-end; }
 .ca-doc-sign--right > div { flex: 0 0 55%; }
-.ca-doc-sign__line { display: block; border-top: 1px solid #111827; margin-top: 22px; }
-.ca-doc-stamp { align-self: flex-end; width: 64px; height: 40px; border: 1px dashed #9CA3AF; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 8px; }
-.ca-doc-small { margin: 0; font-size: 9px; line-height: 12px; color: #374151; }
+.ca-doc-sign__line { display: block; border-top: 1px solid var(--neutral-900); margin-top: 22px; }
+.ca-doc-stamp { align-self: flex-end; width: 64px; height: 40px; border: 1px dashed var(--neutral-400); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--neutral-400); font-size: 8px; }
+.ca-doc-small { margin: 0; font-size: 9px; line-height: 12px; color: var(--neutral-700); }
 .ca-doc-to { display: flex; flex-direction: column; gap: 1px; }
 .ca-doc-checks { display: flex; gap: 16px; justify-content: center; font-size: 10px; }
 .ca-doc-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; font-size: 9px; line-height: 12px; }
-.ca-doc-page__no { position: absolute; right: 16px; bottom: 12px; font-size: 8px; color: #9CA3AF; }
+.ca-doc-page__no { position: absolute; right: 16px; bottom: 12px; font-size: 8px; color: var(--neutral-400); }
 .ca-print-area { display: none; }
 @media print {
   @page { size: A4; margin: 0; }
@@ -139,3 +139,38 @@ html, body { margin: 0; background: var(--page-bg); font-family: var(--font-sans
 @container (max-width: 400px) { .ca-details .lt-dgrid { grid-template-columns: minmax(0, 1fr); } }
 .lt-page-header { flex-wrap: wrap; row-gap: var(--space-3); }
 .lt-page-header__actions { flex-wrap: wrap; }
+
+
+/* ---------- Order Billing & Settlement (chat 3) ---------- */
+b, strong { font-weight: 600; }
+.ca-inline { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.ca-strong { font-weight: 600; }
+.ca-bill { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); }
+.ca-bill__lead { margin: 0; color: var(--ink-description); font: 400 13px/20px var(--font-sans); }
+.ca-bill__h { margin: var(--space-2) 0 0; color: var(--ink); font: 600 14px/20px var(--font-sans); }
+.ca-bill-tax { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--form-row-gap) var(--form-col-gap); }
+.ca-bill-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--form-row-gap) var(--form-col-gap); }
+.ca-field--span2 { grid-column: span 2; }
+.ca-bill-inv, .ca-bill-confirm { display: flex; flex-direction: column; gap: var(--space-2); }
+.ca-bill-confirm .lt-totals { margin-top: var(--space-2); }
+.ca-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--form-row-gap) var(--form-col-gap); }
+.ca-modal-grid .lt-totals { margin-top: 0; }
+@container (max-width: 640px) { .ca-bill-tax, .ca-bill-grid { grid-template-columns: minmax(0, 1fr); } .ca-field--span2 { grid-column: auto; } }
+@media (max-width: 720px) { .ca-bill-tax, .ca-bill-grid, .ca-modal-grid { grid-template-columns: minmax(0, 1fr); } .ca-field--span2 { grid-column: auto; } }
+.lt-dtabs__panel .lt-edit-table { overflow-x: auto; }
+.lt-dtabs__panel .lt-edit-table table { min-width: 720px; }
+
+/* Invoice documents */
+.ca-doc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ca-doc-cols .ca-doc-kv th { width: 38%; }
+.ca-doc-grid { width: 100%; border-collapse: collapse; }
+.ca-doc-grid th, .ca-doc-grid td { border: 1px solid var(--neutral-400); padding: 3px 6px; text-align: left; font-size: 10px; line-height: 13px; }
+.ca-doc-grid thead th { background: var(--neutral-200); font-weight: 600; }
+.ca-doc-grid .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ca-doc-grid tfoot td { background: var(--neutral-100); font-weight: 500; }
+.ca-doc-grid tfoot .is-total td { font-weight: 600; background: var(--neutral-200); }
+.ca-doc-words { margin: 0; padding: 6px 8px; border: 1px solid var(--neutral-400); }
+.ca-doc-void { margin: 0; padding: 4px 8px; text-align: center; border: 1px solid var(--danger-text); color: var(--danger-text); font-weight: 600; letter-spacing: 1px; }
+@media print {
+  body.ca-print .ca-doc-grid th, body.ca-print .ca-doc-grid td { font-size: 10pt; line-height: 13pt; }
+}
