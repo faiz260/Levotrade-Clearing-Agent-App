@@ -132,3 +132,10 @@ html, body { margin: 0; background: var(--page-bg); font-family: var(--font-sans
 }
 /* An ActionMenu inside a Popover: the popover is the surface, so the menu drops its own frame. */
 .lt-popover__body > .lt-menu, .lt-popover__body > [role="menu"] { border: 0; box-shadow: none; padding: 0; min-width: 0; animation: none; position: static; }
+
+/* Narrow windows: details reflow by their own width, and header actions wrap under the title. */
+.ca-details { container-type: inline-size; }
+@container (max-width: 760px) { .ca-details .lt-dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ca-details .lt-dgrid > * { grid-column: auto !important; } }
+@container (max-width: 400px) { .ca-details .lt-dgrid { grid-template-columns: minmax(0, 1fr); } }
+.lt-page-header { flex-wrap: wrap; row-gap: var(--space-3); }
+.lt-page-header__actions { flex-wrap: wrap; }
