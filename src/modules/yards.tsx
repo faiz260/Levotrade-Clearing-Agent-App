@@ -6,7 +6,7 @@ import type { Yard } from '../store/types';
 import { P } from '../app/nav';
 import { PK_CITIES } from '../store/constants';
 import { ActivityPage, DetailPage, DetailsGrid, ExportButton, FormPage, HOME, ListPage, STATUS_TABS, auditItems, recordActions, statusCell, useSaving, type RowAction } from '../engine/pages';
-import { F, Grid, ReadOnlyF, Spacer, StatusF, fmtPhone, normPhone, phoneErr, req, useForm } from '../engine/form';
+import { F, Grid, ReadOnlyF, Spacer, StatusF, fmtPhone, normPhone, phoneErr, req, useForm , PkPhone } from '../engine/form';
 import { StatusConfirm } from '../engine/Confirm';
 import { addActivity, meta, saveRecord, statusLabel, toggleStatus } from '../engine/records';
 import { random6 } from '../lib/format';
@@ -148,7 +148,7 @@ function YardForm() {
         </Grid>
         <Grid>
           <F form={form} name="focalPerson" label="Focal person name" required><L.TextInput placeholder="Contact at the yard" /></F>
-          <F form={form} name="contact" label="Contact number" required><L.TextInput type="tel" placeholder="+92 300 1234567" /></F>
+          <F form={form} name="contact" label="Contact number" required><PkPhone placeholder="+92 300 1234567" /></F>
           <StatusF form={form} />
         </Grid>
         <Grid>
@@ -180,7 +180,7 @@ function YardPage() {
       status={{ status: y.status }}
       actions={recordActions({ active: y.status === 'active', onToggle: () => t.ask(y), onActivity: () => nav(`${P.pickup}/${y.id}/activity`), onEdit: () => nav(`${P.pickup}/${y.id}/edit`) })}
       tabs={[{
-        id: 'details', label: 'Details',
+        id: 'details', label: 'Yard details',
         content: <DetailsGrid items={[
           { label: 'Yard ID', value: <L.CopyText value={y.yardId} /> },
           { label: 'Yard title', value: y.title },

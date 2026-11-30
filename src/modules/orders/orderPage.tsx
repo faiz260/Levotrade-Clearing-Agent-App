@@ -47,7 +47,7 @@ export function OrderPage() {
 
   const tabs = [
     {
-      id: 'details', label: 'Details',
+      id: 'details', label: 'Order details',
       content: <DetailsGrid items={[
         { label: 'Order ID', value: <L.CopyText value={o.orderId} /> },
         { label: 'Shipper', value: <a className="ca-link" href={listHref}>{shipper?.name}</a> },
@@ -66,7 +66,7 @@ export function OrderPage() {
       ]} />,
     },
     {
-      id: 'booking', label: 'Booking', count: o.containers.length, actions: stepAction('booking'),
+      id: 'booking', label: 'Booking info', count: o.containers.length, actions: stepAction('booking'),
       content: (
         <>
           {o.booking ? <DetailsGrid items={[
@@ -92,7 +92,7 @@ export function OrderPage() {
       ),
     },
     {
-      id: 'tracking', label: 'Tracking', actions: stepAction('tracking'),
+      id: 'tracking', label: 'Tracking info', actions: stepAction('tracking'),
       content: (
         <L.DataTableCard selectable={false} pageSize={10} rows={containerRows} searchPlaceholder="Search container"
           tabs={[
@@ -112,7 +112,7 @@ export function OrderPage() {
       ),
     },
     {
-      id: 'vessel', label: 'Vessel', actions: stepAction('vessel'),
+      id: 'vessel', label: 'Vessel info', actions: stepAction('vessel'),
       content: o.vessel ? <DetailsGrid items={[
         { label: 'Shipping line', value: line?.name },
         { label: 'Vessel name', value: vessel?.name },
@@ -125,7 +125,7 @@ export function OrderPage() {
       ]} /> : <div className="ca-tab-empty">{emptyStep('vessel', 'directions_boat', 'Pick the vessel from the booking’s shipping line and enter the voyage.')}</div>,
     },
     ...(lc ? [{
-      id: 'gd', label: 'GD Info', actions: stepAction('gd'),
+      id: 'gd', label: 'GD info', actions: stepAction('gd'),
       content: (
         <>
           {o.gd ? <DetailsGrid items={[
@@ -147,7 +147,7 @@ export function OrderPage() {
       ),
     }] : []),
     {
-      id: 'documents', label: 'Documents', count: docs.length,
+      id: 'documents', label: 'Shipment documents', count: docs.length,
       actions: [{ icon: 'upload', label: 'Shipment Documents', onClick: () => acts.run(o, 'documents') }],
       content: (
         <L.DataTableCard selectable={false} pageSize={10} searchPlaceholder="Search documents"

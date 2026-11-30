@@ -17,7 +17,7 @@ html, body { margin: 0; background: var(--page-bg); font-family: var(--font-sans
 
 /* Detail pages */
 .ca-details { padding: var(--space-2) var(--space-2) 0; }
-.lt-dtabs__panel > .lt-table-card { margin: 0; }
+.lt-dtabs__panel > .lt-table-card { margin: -16px; border: 0; border-radius: 0; background: transparent; }
 
 /* Activity page */
 .ca-activity { padding: var(--space-4); gap: var(--space-4); }
@@ -135,6 +135,7 @@ html, body { margin: 0; background: var(--page-bg); font-family: var(--font-sans
 
 /* Narrow windows: details reflow by their own width, and header actions wrap under the title. */
 .ca-details { container-type: inline-size; }
+@container (max-width: 960px) { .ca-details .lt-dgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 760px) { .ca-details .lt-dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ca-details .lt-dgrid > * { grid-column: auto !important; } }
 @container (max-width: 400px) { .ca-details .lt-dgrid { grid-template-columns: minmax(0, 1fr); } }
 .lt-page-header { flex-wrap: wrap; row-gap: var(--space-3); }
@@ -148,7 +149,7 @@ b, strong { font-weight: 600; }
 .ca-bill { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); }
 .ca-bill__lead { margin: 0; color: var(--ink-description); font: 400 13px/20px var(--font-sans); }
 .ca-bill__h { margin: var(--space-2) 0 0; color: var(--ink); font: 600 14px/20px var(--font-sans); }
-.ca-bill-tax { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--form-row-gap) var(--form-col-gap); }
+.ca-bill-tax, .ca-bill-tax.ca-bill__section { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--form-row-gap) var(--form-col-gap); }
 .ca-bill-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--form-row-gap) var(--form-col-gap); }
 .ca-field--span2 { grid-column: span 2; }
 .ca-bill-inv, .ca-bill-confirm { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -174,3 +175,46 @@ b, strong { font-weight: 600; }
 @media print {
   body.ca-print .ca-doc-grid th, body.ca-print .ca-doc-grid td { font-size: 10pt; line-height: 13pt; }
 }
+
+/* ---------- Review feedback (30 Nov 2026) ---------- */
+/* Required asterisk in red (Figma) */
+.lt-field-f__req.type-field-label, .lt-field-f__req { color: var(--field-required); }
+/* +92 phone prefix */
+.ca-phone .lt-input__prefix { padding: 0 var(--space-3); }
+.ca-phone__code { color: var(--ink-description); }
+
+/* Status pill: tinted fill, 1px tinted border, no bar */
+.lt-status, .lt-status[data-tone] {
+  --st-bg: color-mix(in srgb, var(--st-bar) 10%, var(--surface));
+  gap: 0; height: 26px; padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--st-bar) 30%, var(--surface));
+  border-radius: 6px; background: var(--st-bg); line-height: 24px;
+}
+.lt-status__bar { display: none; }
+
+/* Tables: no copy icon, clickable values underlined */
+.lt-table-wrap .lt-copy__btn { display: none; }
+.lt-table-wrap a.lt-copy__value, .lt-table-wrap .lt-copy__value--button, .lt-table-wrap td a, .lt-table-wrap .lt-link { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* Tables run to the edges of their card (Figma) */
+.lt-table-card > .lt-table-wrap { margin-left: calc(-1 * var(--space-4)); margin-right: calc(-1 * var(--space-4)); width: auto; }
+.lt-table-card > .lt-table-wrap th:first-child, .lt-table-card > .lt-table-wrap td:first-child { padding-left: var(--space-4); }
+.lt-table-card > .lt-table-wrap th:last-child, .lt-table-card > .lt-table-wrap td:last-child { padding-right: var(--space-4); }
+
+/* Billing charge tabs (Figma): table flush with the tab panel, Sales tax section, totals bar */
+.lt-dtabs__panel > .ca-bill--flush { margin: -16px; padding: 0; gap: 0; }
+.ca-bill--flush > .lt-edit-table { border: 0; border-radius: 0; }
+.ca-bill--flush > .lt-edit-table th:first-child, .ca-bill--flush > .lt-edit-table td:first-child { padding-left: var(--space-4); }
+.ca-bill--flush .lt-edit-table td { font: 400 14px/20px var(--font-sans); }
+.ca-bill__section { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-top: var(--border-hairline) solid var(--table-border); }
+.ca-bill__section > .ca-bill__h { margin: 0; }
+.ca-bill__band { margin: 0; padding: var(--space-3) var(--space-4); border-top: var(--border-hairline) solid var(--table-border); }
+.ca-bill--flush > .ca-bill__band:first-child { border-top: 0; }
+.ca-locked.lt-input { background: var(--input-disabled-bg); }
+.lt-totals.ca-totals-bar { display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2) var(--space-8, 32px); margin: 0; padding: var(--space-4); border-top: var(--border-hairline) solid var(--table-border); background: var(--table-header-bg); }
+.ca-totals-bar .lt-totals__row { display: flex; text-align: right; flex-direction: column; align-items: flex-end; gap: 2px; padding: 0; border: 0; }
+.ca-totals-bar .lt-totals__row dt { color: var(--ink-description); font: 400 13px/18px var(--font-sans); }
+.ca-totals-bar .lt-totals__row dd { margin: 0; color: var(--ink); font: 600 15px/22px var(--font-sans); }
+.ca-totals-bar .lt-totals__row.is-strong dd { font-size: 18px; line-height: 24px; }
+.ca-totals-bar .lt-totals__row.is-strong { padding: 0; border: 0; }
+/* Icon + chevron menu button (Documents in the order listing) */
+.lt-button--icon-only[aria-haspopup] { width: auto; min-width: 48px; padding: 0 var(--space-2); gap: 2px; }

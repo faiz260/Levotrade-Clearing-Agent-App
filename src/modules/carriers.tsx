@@ -8,7 +8,7 @@ import {
   ActivityPage, DetailPage, DetailsGrid, ExportButton, FormPage, HOME, ListPage, ModalForm, STATUS_TABS, auditItems,
   recordActions, statusCell, useSaving, type RowAction,
 } from '../engine/pages';
-import { F, Grid, Spacer, StatusF, cnicErr, fmtPhone, maskCnic, normPhone, phoneErr, req, useForm } from '../engine/form';
+import { F, Grid, Spacer, StatusF, cnicErr, fmtPhone, maskCnic, normPhone, phoneErr, req, useForm , PkPhone } from '../engine/form';
 import { StatusConfirm } from '../engine/Confirm';
 import { addActivity, meta, saveRecord, statusLabel, toggleStatus } from '../engine/records';
 import { NotFound } from './common';
@@ -145,15 +145,12 @@ function CompanyFormPage() {
         <Grid>
           <F form={form} name="name" label="Company name" required><L.TextInput placeholder="e.g. Al-Madina Goods Transport" /></F>
           <F form={form} name="focalPerson" label="Focal person name" required><L.TextInput placeholder="Full name" /></F>
-          <F form={form} name="contact" label="Contact number" required><L.TextInput type="tel" placeholder="+92 300 1234567" /></F>
-        </Grid>
-        <Grid>
-          <F form={form} name="address" label="Office address" span={2}><L.TextInput placeholder="Street, area, city" /></F>
-          <Spacer />
+          <F form={form} name="contact" label="Contact number" required><PkPhone placeholder="+92 300 1234567" /></F>
         </Grid>
         <Grid>
           <StatusF form={form} />
-          <Spacer /><Spacer />
+          <F form={form} name="address" label="Office address" qualifier="(optional)"><L.TextArea placeholder="Street, area, city" rows={3} /></F>
+          <Spacer />
         </Grid>
       </L.FormSection>
     </FormPage>
@@ -186,7 +183,7 @@ function CompanyPage() {
 
   const tabs = [
     {
-      id: 'details', label: 'Details',
+      id: 'details', label: 'Company details',
       content: <DetailsGrid items={[
         { label: 'Company name', value: c.name },
         { label: 'Focal person name', value: c.focalPerson },
@@ -347,7 +344,7 @@ function DriverModal({ company, rec, onClose }: { company: TruckingCompany; rec?
     <ModalForm open title={rec ? 'Edit Driver' : 'Add Driver'} description={company.name} dirty={form.dirty} saving={saving} onClose={onClose} onSave={save}>
       <Grid popup>
         <F form={form} name="name" label="Driver full name" required><L.TextInput placeholder="Full name as on CNIC" /></F>
-        <F form={form} name="contact" label="Contact number" required><L.TextInput type="tel" placeholder="+92 300 1234567" /></F>
+        <F form={form} name="contact" label="Contact number" required><PkPhone placeholder="+92 300 1234567" /></F>
       </Grid>
       <Grid popup>
         <F form={form} name="cnic" label="CNIC number" required hint="Unique across all trucking companies">

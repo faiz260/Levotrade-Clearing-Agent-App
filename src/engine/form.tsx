@@ -70,7 +70,8 @@ export function F<T extends Record<string, unknown>>({ form, name, label, requir
       })
     : children;
   return (
-    <div className="ca-field" onBlur={() => form.touch(name)} style={span ? { gridColumn: 'span ' + span } : undefined}>
+    // Page forms use three equal columns (rules v2 §5); `span` is kept for callers but no longer widens a field.
+    <div className="ca-field" onBlur={() => form.touch(name)} data-span={span || undefined}>
       <L.Field label={label} required={required} hint={hint} error={form.errors[name]} qualifier={qualifier}>
         {ctl}
       </L.Field>
@@ -127,4 +128,25 @@ export function maskCnic(v: string) {
   if (d.length <= 5) return d;
   if (d.length <= 12) return d.slice(0, 5) + '-' + d.slice(5);
   return d.slice(0, 5) + '-' + d.slice(5, 12) + '-' + d.slice(12);
+}
+
+/** Pakistani phone number with a fixed +92 prefix (Figma). Value stays "+92 300 1234567" so validators are unchanged. */
+export function PkPhone(props: { id?: string; value?: string; onChange?: (v: string) => void; placeholder?: string; invalid?: boolean; disabled?: boolean; required?: boolean; describedBy?: string; readOnly?: boolean }) {
+  const local = (props.value || '').replace(/^\s*\+?92\s*/, '');
+  const set = (raw: string) => {
+    const d = raw.replace(/^\s*\+92\s*/, '').replace(/[^0-9 ]/g, '').replace(/^0+/, '');
+    props.onChange?.(d.trim() ? `+92 ${d.trimStart()}` : '');
+  };
+  return (
+    <span className={'lt-input lt-input--prefix ca-phone' + (props.invalid ? ' is-invalid' : '') + (props.disabled ? ' is-disabled' : '')}>
+      <span className="lt-input__prefix"><span className="type-field-value ca-phone__code">+92</span></span>
+      <input
+        id={props.id} type="tel" inputMode="tel" className="type-field-value" autoComplete="tel-national"
+        placeholder={(props.placeholder || '300 1234567').replace(/^\+92\s*/, '')}
+        value={local} disabled={props.disabled} readOnly={props.readOnly}
+        aria-invalid={props.invalid || undefined} aria-required={props.required || undefined} aria-describedby={props.describedBy}
+        onChange={(e) => set(e.target.value)}
+      />
+    </span>
+  );
 }

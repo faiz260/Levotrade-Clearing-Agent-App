@@ -172,7 +172,7 @@ function CommodityPage() {
       status={{ status: c.status }}
       actions={recordActions({ active: c.status === 'active', onToggle: () => t.ask(c), onActivity: () => nav(`${P.commodities}/${c.id}/activity`), onEdit: () => nav(`${P.commodities}/${c.id}/edit`) })}
       tabs={[{
-        id: 'details', label: 'Details',
+        id: 'details', label: 'Commodity details',
         content: <DetailsGrid items={[
           { label: 'Commodity name', value: c.name },
           { label: 'Category', value: <L.Tag label={c.category} variant="outline" color="teal" /> },

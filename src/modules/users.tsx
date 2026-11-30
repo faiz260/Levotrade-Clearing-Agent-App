@@ -6,7 +6,7 @@ import type { StoredFile, User, UserStatus } from '../store/types';
 import { P } from '../app/nav';
 import { CURRENT_USER } from '../store/constants';
 import { ActivityPage, DetailPage, DetailsGrid, ExportButton, FormPage, HOME, ListPage, auditItems, useSaving, type RowAction } from '../engine/pages';
-import { F, Grid, ReadOnlyF, Spacer, cnicErr, emailErr, fmtPhone, normPhone, phoneErr, req, useForm } from '../engine/form';
+import { F, Grid, ReadOnlyF, Spacer, cnicErr, emailErr, fmtPhone, normPhone, phoneErr, req, useForm , PkPhone } from '../engine/form';
 import { ConfirmDialog, StatusConfirm } from '../engine/Confirm';
 import { addActivity, meta, saveRecord, statusLabel } from '../engine/records';
 import { PermissionMatrix } from './roles';
@@ -188,7 +188,7 @@ function UserForm() {
         <Grid>
           <F form={form} name="fullName" label="Full name" required><L.TextInput placeholder="As on CNIC" /></F>
           <F form={form} name="email" label="Email address" required hint={ex ? undefined : 'The password setup link is sent here'}><L.TextInput type="email" placeholder="name@oceangate.pk" /></F>
-          <F form={form} name="phone" label="Phone number" required><L.TextInput type="tel" placeholder="+92 300 1234567" /></F>
+          <F form={form} name="phone" label="Phone number" required><PkPhone placeholder="+92 300 1234567" /></F>
         </Grid>
         <Grid>
           <F form={form} name="designation" label="Official designation" required><L.TextInput placeholder="e.g. Booking Officer" /></F>
@@ -258,7 +258,7 @@ function UserPage() {
       actions={actions}
       tabs={[
         {
-          id: 'details', label: 'Details',
+          id: 'details', label: 'User details',
           content: <DetailsGrid items={[
             { label: 'Full name', value: u.fullName },
             { label: 'Email address', value: u.email },

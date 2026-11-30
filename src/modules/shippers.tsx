@@ -6,7 +6,7 @@ import type { Premises, Shipper, StoredFile } from '../store/types';
 import { P } from '../app/nav';
 import { PK_CITIES } from '../store/constants';
 import { ActivityPage, DetailPage, DetailsGrid, ExportButton, FormPage, HOME, ListPage, ModalForm, STATUS_TABS, auditItems, recordActions, statusCell, useSaving, type RowAction } from '../engine/pages';
-import { F, Grid, ReadOnlyF, Spacer, StatusF, cnicErr, emailErr, fmtPhone, normPhone, phoneErr, req, useForm } from '../engine/form';
+import { F, Grid, ReadOnlyF, Spacer, StatusF, cnicErr, emailErr, fmtPhone, normPhone, phoneErr, req, useForm , PkPhone } from '../engine/form';
 import { StatusConfirm } from '../engine/Confirm';
 import { addActivity, meta, saveRecord, statusLabel, toggleStatus } from '../engine/records';
 import { CnicInput } from './carriers';
@@ -225,7 +225,7 @@ function ShipperForm() {
         <Grid>
           <F form={form} name="country" label="Country"><L.SelectInput options={COUNTRIES} placeholder="Select country" /></F>
           <F form={form} name="city" label="City"><L.SelectInput options={form.values.country === 'Pakistan' ? PK_CITIES : ['Dubai', 'Shanghai', 'London', 'New York']} placeholder="Select city" /></F>
-          <F form={form} name="landline" label="Landline number"><L.TextInput type="tel" placeholder="+92 21 12345678" /></F>
+          <F form={form} name="landline" label="Landline number"><PkPhone placeholder="+92 21 12345678" /></F>
         </Grid>
         <Grid>
           <F form={form} name="address" label="Complete address" span={2}><L.TextInput placeholder="Registered address" /></F>
@@ -236,7 +236,7 @@ function ShipperForm() {
       <L.FormSection icon="person" title="Personnel">
         <Grid>
           <F form={form} name="focalPerson" label="Focal person name"><L.TextInput placeholder="Day-to-day contact" /></F>
-          <F form={form} name="focalMobile" label="Focal person mobile number"><L.TextInput type="tel" placeholder="+92 300 1234567" /></F>
+          <F form={form} name="focalMobile" label="Focal person mobile number"><PkPhone placeholder="+92 300 1234567" /></F>
           <Spacer />
         </Grid>
         <Grid>
@@ -287,7 +287,7 @@ function ShipperPage() {
       actions={recordActions({ active: s.status === 'active', onToggle: () => t.ask(s), onActivity: () => nav(`${P.shippers}/${s.id}/activity`), onEdit: () => nav(`${P.shippers}/${s.id}/edit`) })}
       tabs={[
         {
-          id: 'details', label: 'Details',
+          id: 'details', label: 'Business details',
           content: <DetailsGrid items={[
             { label: 'Shipper ID', value: <L.CopyText value={s.shipperId} /> },
             { label: '3-character code', value: <L.Tag label={s.code} variant="gray" /> },

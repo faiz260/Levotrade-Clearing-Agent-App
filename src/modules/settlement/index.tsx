@@ -15,6 +15,7 @@ import { money, payStatus, round2, shipperBalance } from '../billing/calc';
 import { masterInvoicePage } from '../billing/invoices';
 
 const CRUMB = { label: 'Settlement Management' };
+const whole = (n: number) => `PKR ${Math.round(n).toLocaleString('en-US')}`;
 
 /* ================= Shipper Ledger list ================= */
 export function LedgerList() {
@@ -27,17 +28,17 @@ export function LedgerList() {
   const rows = shippers.map(({ kind, id }) => {
     const v = shipperView(db, kind, id)!;
     const b = shipperBalance(db, kind, id);
-    return { id: shipperRef(kind, id), name: v.name, code: v.code, kind, outstanding: b.outstanding, advance: b.advance, unpaid: b.unpaid, billed: b.billed, lastSettled: b.lastSettled || '', lastPayment: b.lastPayment || '', active: b.billed > 0 || b.received > 0 };
+    return { id: shipperRef(kind, id), name: v.name, code: v.code, kind, outstanding: b.outstanding, advance: b.advance, unpaid: b.unpaid, billed: b.billed, due: b.outstanding > 0 ? 'yes' : 'no', lastSettled: b.lastSettled || '', lastPayment: b.lastPayment || '', active: b.billed > 0 || b.received > 0 };
   }).sort((a, b) => b.outstanding - a.outstanding || Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
   type Row = (typeof rows)[number];
   const month = todayISO().slice(0, 7);
   const billedMonth = db.ledger.filter((e) => e.kind !== 'payment' && e.date.slice(0, 7) === month).reduce((s, e) => s + e.debit - e.credit, 0);
   const receivedMonth = db.payments.filter((p) => p.date.slice(0, 7) === month).reduce((s, p) => s + p.amount, 0);
   const stats = [
-    { id: 'rec', icon: 'stat-money', label: 'Total receivables', value: money(rows.reduce((s, r) => s + r.outstanding, 0)) },
-    { id: 'adv', icon: 'payments', label: 'Total advances', value: money(rows.reduce((s, r) => s + r.advance, 0)) },
-    { id: 'bm', icon: 'receipt_long', label: 'Billed this month', value: money(round2(billedMonth)) },
-    { id: 'rm', icon: 'payments', label: 'Received this month', value: money(receivedMonth) },
+    { id: 'rec', icon: 'stat-money', label: 'Total receivables', value: whole(rows.reduce((s, r) => s + r.outstanding, 0)) },
+    { id: 'adv', icon: 'account_balance', label: 'Total advances', value: whole(rows.reduce((s, r) => s + r.advance, 0)) },
+    { id: 'bm', icon: 'receipt_long', label: 'Billed this month', value: whole(round2(billedMonth)) },
+    { id: 'rm', icon: 'check_circle', label: 'Received this month', value: whole(receivedMonth) },
   ];
   return (
     <ListPage
@@ -52,21 +53,31 @@ export function LedgerList() {
       ]}
       table={{
         rows,
-        tabs: [
-          { id: 'all', label: 'All', count: rows.length },
-          { id: 'due', label: 'With outstanding', count: rows.filter((r) => r.outstanding > 0).length, filter: (r: Row) => r.outstanding > 0 },
-          { id: 'NLC', label: 'My Shippers', count: rows.filter((r) => r.kind === 'NLC').length, filter: (r: Row) => r.kind === 'NLC' },
-          { id: 'LC', label: 'Levotrade Shippers', count: rows.filter((r) => r.kind === 'LC').length, filter: (r: Row) => r.kind === 'LC' },
-        ],
         searchPlaceholder: 'Search shipper',
+        filters: [
+          { id: 'kind', label: 'Shipper type', options: [{ value: 'NLC', label: 'My Shippers (NLC)' }, { value: 'LC', label: 'Levotrade Shippers (LC)' }] },
+          { id: 'due', label: 'Balance', options: [{ value: 'yes', label: 'With outstanding' }, { value: 'no', label: 'Nothing outstanding' }] },
+        ],
         columns: [
           { id: 'name', label: 'Shipper name', type: 'link', priority: 'high', sticky: 'start', minWidth: 240, locked: true, href: (r: Row) => `${LEDGER}/${r.id}` },
           { id: 'kind', label: 'Shipper type', priority: 'high', render: (r: Row) => kindTag(r.kind) },
-          { id: 'outstanding', label: 'Outstanding', align: 'right', priority: 'high', render: (r: Row) => <span className="type-table-cell">{money(r.outstanding)}</span> },
+          { id: 'outstanding', label: 'Outstanding', align: 'right', priority: 'high', render: (r: Row) => <span className="type-table-cell">{whole(r.outstanding)}</span> },
           { id: 'unpaid', label: 'Unpaid orders', type: 'number', align: 'right', priority: 'medium' },
-          { id: 'lastSettled', label: 'Last settled', priority: 'low', render: (r: Row) => (r.lastSettled ? <span className="type-table-cell">{fmtDate(r.lastSettled)}</span> : <span className="ca-muted">—</span>) },
+          { id: 'lastSettled', label: 'Last settled', priority: 'medium', render: (r: Row) => (r.lastSettled ? <span className="type-table-cell">{fmtDate(r.lastSettled)}</span> : <span className="ca-muted">—</span>) },
           { id: 'lastPayment', label: 'Last payment on', priority: 'medium', render: (r: Row) => (r.lastPayment ? <span className="type-table-cell">{fmtDate(r.lastPayment)}</span> : <span className="ca-muted">—</span>) },
-          { id: 'act', label: '', sticky: 'end', width: 132, locked: true, render: (r: Row) => <L.Button size="sm" icon="visibility" label="View ledger" onClick={() => nav(`${LEDGER}/${r.id}`)} /> },
+          {
+            id: 'act', label: '', sticky: 'end', width: 64, locked: true,
+            render: (r: Row) => (
+              <L.RowActionsButton
+                actions={[
+                  { id: 'view', label: 'View ledger', icon: 'visibility' },
+                  { id: 'pay', label: 'Record Payment', icon: 'payments' },
+                  { id: 'master', label: 'Master Invoice', icon: 'picture_as_pdf', disabled: r.outstanding <= 0, disabledReason: 'Nothing is outstanding' },
+                ]}
+                onAction={(id: string) => nav(`${LEDGER}/${r.id}${id === 'pay' ? '?pay=1' : id === 'master' ? '?master=1' : ''}`)}
+              />
+            ),
+          },
         ],
       }}
       empty={{ icon: 'account_balance', title: 'No shippers yet', description: 'Add a shipper to start billing and recording payments.' }}
@@ -80,8 +91,8 @@ export function ShipperLedger() {
   const db = useDb();
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
-  const [pay, setPay] = useState(false);
-  const [master, setMaster] = useState(false);
+  const [pay, setPay] = useState(sp.get('pay') === '1');
+  const [master, setMaster] = useState(sp.get('master') === '1');
   const parsed = parseRef(ref || '');
   const s = parsed ? shipperView(db, parsed.kind, parsed.id) : null;
   if (!parsed || !s) return <NotFound module="Shipper Ledger" href={LEDGER} />;
@@ -198,7 +209,7 @@ export function ShipperLedger() {
       ]} />
       <L.DetailTabs tabs={tabs} value={tab} onChange={(id: string) => setSp((x) => { x.set('tab', id); return x; }, { replace: true })} />
       <RecordPayment open={pay} kind={parsed.kind} id={parsed.id} name={s.name} onClose={() => setPay(false)} />
-      {master ? (
+      {master && b.outstanding > 0 ? (
         <PrintablePdf
           fileName={`MASTER_INVOICE-${s.code.toUpperCase()}-${todayISO()}.pdf`}
           title="Master Invoice"

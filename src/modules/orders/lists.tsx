@@ -65,7 +65,7 @@ export function OrderSummary() {
           { id: 'atBooking', label: 'At booking info', type: 'number', align: 'right', priority: 'medium' },
           { id: 'atInvoice', label: 'At invoice charges', type: 'number', align: 'right', priority: 'medium' },
           { id: 'last', label: 'Last order', priority: 'low', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.last)}</span> },
-          { id: 'act', label: '', sticky: 'end', width: 96, locked: true, render: (r: Row) => <L.Button size="sm" icon="visibility" label="View" onClick={() => nav(`${ORDERS}/shipper/${r.id}`)} /> },
+          { id: 'act', label: '', sticky: 'end', width: 64, locked: true, render: (r: Row) => <L.IconButton icon="visibility" size="sm" label={`View ${r.name} orders`} onClick={() => nav(`${ORDERS}/shipper/${r.id}`)} /> },
         ],
       }}
       empty={{ icon: 'inventory_2', title: 'No orders yet', description: 'Create the first order for one of your shippers.', actionLabel: 'Add Order', onAction: () => nav(`${ORDERS}/new`) }}
@@ -158,7 +158,7 @@ export function ShipperOrders() {
   const countries = Array.from(new Set(rows.map((r) => r.country))).sort();
   const docBtns = (r: Row) => (
     <L.Popover align="start" width={220} ariaLabel="Generate documents"
-      trigger={<L.Button size="sm" icon="picture_as_pdf" label="Generate" menu disabled={!r.rec.booking} disabledReason={docsReason(r.rec)} />}>
+      trigger={<L.Button size="sm" icon="description" label="Generate documents" iconOnly menu disabled={!r.rec.booking} disabledReason={docsReason(r.rec)} />}>
       {(close: () => void) => (
         <L.ActionMenu static label="Documents"
           actions={[{ id: 'gatepass', label: 'Gate Pass', icon: 'picture_as_pdf', description: 'One page per container' }, { id: 'vgm', label: 'VGM Undertaking', icon: 'picture_as_pdf', description: 'One per terminal' }]}
@@ -198,12 +198,12 @@ export function ShipperOrders() {
           { id: 'booking', label: 'Booking No.', priority: 'high', render: (r: Row) => (r.booking ? <span className="type-table-cell">{r.booking}</span> : <span className="ca-muted">Pending</span>) },
           { id: 'destination', label: 'Destination', type: 'flag', priority: 'medium', width: 150 },
           { id: 'recDate', label: 'Rec. date', priority: 'medium', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.recDate)}</span> },
-          { id: 'docs', label: 'Documents', priority: 'medium', width: 140, render: docBtns },
+          { id: 'stage', label: 'Status', priority: 'high', width: 160, render: (r: Row) => (r.status === 'inactive' ? <L.StatusBadge status="inactive" /> : <L.StatusBadge {...stageBadge(r.stage)} />) },
           {
-            id: 'stage', label: 'Status', priority: 'high', sticky: 'end', width: 190, locked: true,
+            id: 'docs', label: 'Documents', priority: 'high', sticky: 'end', width: 140, locked: true,
             render: (r: Row) => (
               <div className="lt-cell-status">
-                {r.status === 'inactive' ? <L.StatusBadge status="inactive" /> : <L.StatusBadge {...stageBadge(r.stage)} />}
+                {docBtns(r)}
                 <L.RowActionsButton actions={orderRowActions(r.rec)} onAction={(id: string) => acts.run(r.rec, id)} />
               </div>
             ),

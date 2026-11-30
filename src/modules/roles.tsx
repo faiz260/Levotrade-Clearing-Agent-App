@@ -236,7 +236,7 @@ function RolePage() {
       ]}
       tabs={[
         {
-          id: 'details', label: 'Details',
+          id: 'details', label: 'Role details',
           content: <DetailsGrid items={[
             { label: 'Role name', value: r.name },
             { label: 'Description', value: r.description, span: 2 },

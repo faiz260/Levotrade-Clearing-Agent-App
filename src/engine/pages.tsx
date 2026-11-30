@@ -112,12 +112,21 @@ export function FormPage(p: {
   return (
     <Shell width="form">
       <div className="lt-form ca-form">
-        <L.PageHeader variant="detail" breadcrumb={p.crumbs} title={p.title} onBack={leave} backLabel={'Back to ' + (p.crumbs[p.crumbs.length - 2]?.label || 'list')} />
+        <L.PageHeader
+          variant="detail"
+          breadcrumb={p.crumbs}
+          title={p.title}
+          onBack={leave}
+          backLabel={'Back to ' + (p.crumbs[p.crumbs.length - 2]?.label || 'list')}
+          actions={[
+            <L.Button key="discard" label="Discard" disabled={p.saving} onClick={leave} />,
+            <L.Button key="save" variant="primary" icon="tick" label="Save" loading={p.saving} onClick={p.onSave} />,
+          ]}
+        />
         <form className="ca-form__sections" onSubmit={(e) => { e.preventDefault(); p.onSave(); }} noValidate>
           {p.children}
           <button type="submit" hidden />
         </form>
-        <L.FormActions sticky onDiscard={leave} onSave={p.onSave} loading={p.saving} />
       </div>
       {p.overlays}
       <DiscardConfirm open={ask} onKeep={() => setAsk(false)} onDiscard={() => { setAsk(false); nav(p.backTo); }} />
@@ -166,10 +175,10 @@ export function recordActions(o: { active: boolean; canToggle?: boolean; toggleR
 }
 
 /* ---------- Details tab content ---------- */
-export function DetailsGrid({ items, columns = 3 }: { items: { label: string; value?: ReactNode; flag?: string; span?: number }[]; columns?: number }) {
+export function DetailsGrid({ items, columns = 4 }: { items: { label: string; value?: ReactNode; flag?: string; span?: number }[]; columns?: number }) {
   return (
     <div className="ca-details">
-      <L.DetailGrid columns={columns} items={items.map((i) => ({ ...i, value: i.value === '' || i.value == null ? undefined : i.value }))} />
+      <L.DetailGrid columns={columns} items={items.map((i) => ({ ...i, span: i.span && i.span >= 3 ? columns : i.span, value: i.value === '' || i.value == null ? undefined : i.value }))} />
     </div>
   );
 }
