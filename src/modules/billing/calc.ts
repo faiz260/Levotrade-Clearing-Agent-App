@@ -92,15 +92,25 @@ export function orderBalance(db: DB, orderId: string) {
 export function shipperBalance(db: DB, kind: string, id: string) {
   const entries = db.ledger.filter((e) => e.shipperKind === kind && e.shipperId === id);
   const pays = db.payments.filter((p) => p.shipperKind === kind && p.shipperId === id);
-  const orderIds = Array.from(new Set(entries.filter((e) => e.orderId).map((e) => e.orderId!)));
+  const orderIds = Array.from(new Set(entries.filter((e) => e.orderId && e.kind !== 'expense' && e.kind !== 'discount').map((e) => e.orderId!)));
   const orders = orderIds.map((oid) => ({ orderId: oid, ...orderBalance(db, oid) }));
   const billed = orders.reduce((s, o) => s + o.billed, 0);
   const paid = pays.reduce((s, p) => s + p.amount, 0);
   const allocated = pays.reduce((s, p) => s + p.allocations.reduce((x, a) => x + a.amount, 0), 0);
-  const outstanding = orders.reduce((s, o) => s + Math.max(o.outstanding, 0), 0);
+  // Dray Off: additional expenses add to, discounts reduce, the shipper-level receivable (not allocated to orders).
+  const expenses = entries.filter((e) => e.kind === 'expense').reduce((s, e) => s + e.debit, 0);
+  const discounts = entries.filter((e) => e.kind === 'discount').reduce((s, e) => s + e.credit, 0);
+  const orderOutstanding = orders.reduce((s, o) => s + Math.max(o.outstanding, 0), 0);
+  const raw = orderOutstanding + expenses - discounts;
+  const outstanding = Math.max(raw, 0);
+  const advance = round2(paid - allocated + Math.max(-raw, 0));
   const lastPayment = pays.map((p) => p.date).sort().pop();
   const settledDates = orders.filter((o) => o.billed > 0 && o.outstanding <= 0).map((o) => lastAllocationDate(db, o.orderId)).filter(Boolean) as string[];
-  return { entries, payments: pays, orders, billed: round2(billed), received: round2(paid), advance: round2(paid - allocated), outstanding: round2(outstanding), unpaid: orders.filter((o) => o.outstanding > 0).length, lastPayment, lastSettled: settledDates.sort().pop() };
+  return {
+    entries, payments: pays, orders, billed: round2(billed), received: round2(paid), advance, outstanding: round2(outstanding),
+    orderOutstanding: round2(orderOutstanding), expenses: round2(expenses), discounts: round2(discounts),
+    net: round2(outstanding - advance), unpaid: orders.filter((o) => o.outstanding > 0).length, lastPayment, lastSettled: settledDates.sort().pop(),
+  };
 }
 function lastAllocationDate(db: DB, orderId: string) {
   return db.payments.filter((p) => p.allocations.some((a) => a.orderId === orderId)).map((p) => p.date).sort().pop();

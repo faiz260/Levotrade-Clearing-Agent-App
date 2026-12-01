@@ -7,7 +7,7 @@ import { uid } from '../lib/format';
 /* Seeded in-memory store, persisted to localStorage (one copy per browser). */
 const KEY = 'levotrade-ca-demo';
 const SESSION_KEY = 'levotrade-ca-session';
-const VERSION = 5;
+const VERSION = 6;
 
 function load(): DB {
   try {
@@ -15,10 +15,8 @@ function load(): DB {
     if (raw) {
       const parsed = JSON.parse(raw) as DB;
       if (parsed.version === VERSION) return parsed;
-      if (parsed.version === 4) return migrate4to5(parsed);
-      if (parsed.version === 3) return migrate4to5(migrate3to4(parsed));
-      if (parsed.version === 2) return migrate4to5(migrate3to4(migrate2to3(parsed)));
-      if (parsed.version === 1) return migrate4to5(migrate3to4(migrate2to3(migrate1to2(parsed))));
+      const chain: [number, (d: DB) => DB][] = [[1, migrate1to2], [2, migrate2to3], [3, migrate3to4], [4, migrate4to5], [5, migrate5to6]];
+      if (parsed.version >= 1 && parsed.version < VERSION) return chain.filter(([v]) => v >= parsed.version).reduce((d, [, f]) => f(d), parsed);
     }
   } catch {
     /* fall through to seed */
@@ -85,6 +83,31 @@ function migrate4to5(old: DB): DB {
     ...old,
     version: 5,
     billings: (old.billings || []).map((b) => ({ ...strip(b), invoices: b.invoices.map((i) => ({ ...i, snapshot: strip(i.snapshot) })) })),
+  };
+}
+
+/** v5 → v6: Settlement Management. Settlement IDs become STL-000001 (receipts keep their number);
+ *  carrier payments, Dray Off entries and reminders are added from the seed, only for parties that still exist. */
+function migrate5to6(old: DB): DB {
+  const fresh = buildSeed();
+  const stl = (r: string) => r.replace(/^RCPT-/, 'STL-');
+  const seq = old.counters.receiptSeq || 0;
+  const ids = new Set(old.companies.map((c) => c.id));
+  const cps = fresh.carrierPayments.filter((c) => ids.has(c.companyId)).map((c, i) => ({ ...c, receiptNo: `STL-${String(seq + i + 1).padStart(6, '0')}` }));
+  const has = (k: string, id: string) => (k === 'LC' ? old.lcShippers.some((x) => x.id === id) : old.shippers.some((x) => x.id === id));
+  const adj = fresh.adjustments.filter((a) => has(a.shipperKind, a.shipperId));
+  const adjRefs = new Set(adj.map((a) => a.entryId));
+  return {
+    ...old,
+    version: 6,
+    payments: old.payments.map((p) => ({ ...p, receiptNo: stl(p.receiptNo) })),
+    ledger: [...old.ledger.map((e) => ({ ...e, ref: stl(e.ref) })), ...fresh.ledger.filter((e) => adjRefs.has(e.ref))],
+    carrierPayments: cps,
+    adjustments: adj,
+    reminderSettings: fresh.reminderSettings,
+    reminders: fresh.reminders,
+    notifications: old.notifications.map((n) => ({ ...n, message: n.message.replace(/RCPT-/g, 'STL-') })),
+    counters: { ...old.counters, receiptSeq: seq + cps.length },
   };
 }
 

@@ -1,4 +1,4 @@
-import type { Activity, Billing, ChargeLine, Invoice, LedgerEntry, Order, Payment, ServiceTax } from './types';
+import type { Activity, AdditionalEntry, Billing, CarrierPayment, ChargeLine, Invoice, LedgerEntry, Order, Payment, ReminderLog, ReminderSetting, ServiceTax } from './types';
 import { blankLines } from './billingRef';
 import { billingTotals } from '../modules/billing/calc';
 
@@ -21,7 +21,8 @@ const tax = (ca: [number, number | null] | null, ff: [number, number | null] | n
   ff: { serviceAmount: ff ? ff[0] : null, salesTax: ff ? ff[1] : null },
 });
 
-export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: LedgerEntry[]; payments: Payment[]; activity: Activity[]; receiptSeq: number } {
+export interface BillingSeed { billings: Billing[]; ledger: LedgerEntry[]; payments: Payment[]; carrierPayments: CarrierPayment[]; adjustments: AdditionalEntry[]; reminderSettings: Record<string, ReminderSetting>; reminders: ReminderLog[]; activity: Activity[]; receiptSeq: number }
+export function buildBilling(orders: Order[]): BillingSeed {
   const byId = (id: string) => orders.find((o) => o.id === id)!;
   const billings: Billing[] = [];
   const ledger: LedgerEntry[] = [];
@@ -49,8 +50,8 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
     post(o, iso(11, 24, 15), 'invoice', 'INV-24117418', 'Freight Forwarder Invoice', tot.ff.total, 0);
     act(o.id, 'submitted billing to the exporter: INV-24115533 and INV-24117418 (PKR 100,000.00)', iso(11, 24, 15), [{ field: 'Status', from: 'Invoice Charges', to: 'Completed' }]);
     act(o.id, 'changed the invoice arrangement to consolidated: INV-25118264 replaces INV-24115533 and INV-24117418 (no ledger change)', iso(11, 25, 12), [{ field: 'Arrangement', from: 'Separate', to: 'Consolidated' }]);
-    payments.push({ id: 'pm1', receiptNo: 'RCPT-000001', shipperKind: 'LC', shipperId: 'lc2', date: day(11, 26), amount: 40000, method: 'Bank transfer', bank: 'meezan', reference: 'MBL-TRF-558120', notes: 'Part payment against INV-25118264', allocations: [{ orderId: 'od1', amount: 40000 }], createdAt: iso(11, 26, 10), createdBy: ACC });
-    post(o, iso(11, 26, 10), 'payment', 'RCPT-000001', 'Payment received · Bank transfer', 0, 40000);
+    payments.push({ id: 'pm1', receiptNo: 'STL-000001', shipperKind: 'LC', shipperId: 'lc2', date: day(11, 26), amount: 40000, method: 'Bank transfer', bank: 'meezan', reference: 'MBL-TRF-558120', notes: 'Part payment against INV-25118264', allocations: [{ orderId: 'od1', amount: 40000 }], createdAt: iso(11, 26, 10), createdBy: ACC });
+    post(o, iso(11, 26, 10), 'payment', 'STL-000001', 'Payment received · Bank transfer', 0, 40000);
     o.billed = true;
   }
 
@@ -64,8 +65,8 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
     billings.push({ id: 'bl2', orderId: o.id, status: 'submitted', lines: l, tax: t, arrangement: 'consolidated', exchangeRate: 280, rateDate: day(11, 3), invoices: [{ number: 'INV-03119052', kind: 'consolidated', issuedAt: iso(11, 3, 16), amount: tot.total, serviceAmount: 18000, salesTax: 0, status: 'current', snapshot: snap }], postedTotal: tot.total, postedCarrierCost: tot.carrier, submittedAt: iso(11, 3, 16), updatedAt: iso(11, 3, 16), updatedBy: ACC });
     post(o, iso(11, 3, 16), 'invoice', 'INV-03119052', 'Consolidated Sales Invoice', tot.total, 0);
     act(o.id, `submitted billing to the exporter: INV-03119052 (PKR ${tot.total.toLocaleString('en-US', { minimumFractionDigits: 2 })})`, iso(11, 3, 16), [{ field: 'Status', from: 'Invoice Charges', to: 'Completed' }]);
-    payments.push({ id: 'pm2', receiptNo: 'RCPT-000002', shipperKind: 'LC', shipperId: 'lc3', date: day(11, 9), amount: tot.total, method: 'Bank transfer', bank: 'mcb', reference: 'MCB-IBFT-209114', notes: 'Full settlement of INV-03119052', allocations: [{ orderId: 'od2', amount: tot.total }], createdAt: iso(11, 9, 12), createdBy: ACC });
-    post(o, iso(11, 9, 12), 'payment', 'RCPT-000002', 'Payment received · Bank transfer', 0, tot.total);
+    payments.push({ id: 'pm2', receiptNo: 'STL-000002', shipperKind: 'LC', shipperId: 'lc3', date: day(11, 9), amount: tot.total, method: 'Bank transfer', bank: 'mcb', reference: 'MCB-IBFT-209114', notes: 'Full settlement of INV-03119052', allocations: [{ orderId: 'od2', amount: tot.total }], createdAt: iso(11, 9, 12), createdBy: ACC });
+    post(o, iso(11, 9, 12), 'payment', 'STL-000002', 'Payment received · Bank transfer', 0, tot.total);
     o.billed = true;
   }
 
@@ -79,8 +80,8 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
     billings.push({ id: 'bl3', orderId: o.id, status: 'submitted', lines: l, tax: t, arrangement: 'separate', exchangeRate: null, rateDate: '', invoices: [{ number: 'INV-14112907', kind: 'ca', issuedAt: iso(11, 14, 14), amount: tot.ca.total, serviceAmount: 9000, salesTax: 1350, status: 'current', snapshot: snap }], postedTotal: tot.total, postedCarrierCost: tot.carrier, submittedAt: iso(11, 14, 14), updatedAt: iso(11, 14, 14), updatedBy: ACC });
     post(o, iso(11, 14, 14), 'invoice', 'INV-14112907', 'Clearance Agent Invoice', tot.ca.total, 0);
     act(o.id, `submitted billing: INV-14112907 (PKR ${tot.total.toLocaleString('en-US', { minimumFractionDigits: 2 })})`, iso(11, 14, 14), [{ field: 'Status', from: 'Invoice Charges', to: 'Completed' }]);
-    payments.push({ id: 'pm3', receiptNo: 'RCPT-000003', shipperKind: 'NLC', shipperId: 'sh5', date: day(11, 19), amount: 20000, method: 'Cheque', bank: 'ubl', reference: 'CHQ 00418827', notes: '', allocations: [{ orderId: 'od13', amount: 20000 }], createdAt: iso(11, 19, 11), createdBy: ACC });
-    post(o, iso(11, 19, 11), 'payment', 'RCPT-000003', 'Payment received · Cheque', 0, 20000);
+    payments.push({ id: 'pm3', receiptNo: 'STL-000003', shipperKind: 'NLC', shipperId: 'sh5', date: day(11, 19), amount: 20000, method: 'Cheque', bank: 'ubl', reference: 'CHQ 00418827', notes: '', allocations: [{ orderId: 'od13', amount: 20000 }], createdAt: iso(11, 19, 11), createdBy: ACC });
+    post(o, iso(11, 19, 11), 'payment', 'STL-000003', 'Payment received · Cheque', 0, 20000);
     o.billed = true;
   }
 
@@ -94,8 +95,34 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
   }
 
   /* ---------- MSF advance (unallocated) ---------- */
-  payments.push({ id: 'pm4', receiptNo: 'RCPT-000004', shipperKind: 'NLC', shipperId: 'sh1', date: day(11, 15), amount: 50000, method: 'Online (IBFT / RAAST)', bank: 'js', reference: 'RAAST-7781204', notes: 'Advance against upcoming orders', allocations: [], createdAt: iso(11, 15, 13), createdBy: ACC });
-  post(byId('od7'), iso(11, 15, 13), 'payment', 'RCPT-000004', 'Advance received · Online (IBFT / RAAST)', 0, 50000, false);
+  payments.push({ id: 'pm4', receiptNo: 'STL-000004', shipperKind: 'NLC', shipperId: 'sh1', date: day(11, 15), amount: 50000, method: 'Online (IBFT / RAAST)', bank: 'js', reference: 'RAAST-7781204', notes: 'Advance against upcoming orders', allocations: [], createdAt: iso(11, 15, 13), createdBy: ACC });
+  post(byId('od7'), iso(11, 15, 13), 'payment', 'STL-000004', 'Advance received · Online (IBFT / RAAST)', 0, 50000, false);
 
-  return { billings, ledger, payments, activity, receiptSeq: 4 };
+  /* ---------- Settlement Management (FR-11) ---------- */
+  // Carrier payments: Karachi Haulage carries 2 of od2's 3 containers (PKR 16,000 of 24,000 actual paid); Bilal Logistics is paid in advance.
+  const carrierPayments: CarrierPayment[] = [
+    { id: 'cp1', receiptNo: 'STL-000005', companyId: 'tc2', date: day(11, 8), amount: 10000, method: 'Cheque', bank: 'hbl', reference: '00731845', notes: 'Part payment for OD-EFE-2610-000009 trailers', attachment: { name: 'cheque-00731845.pdf', size: 184320 }, createdAt: iso(11, 8, 15), createdBy: ACC },
+    { id: 'cp2', receiptNo: 'STL-000006', companyId: 'tc3', date: day(11, 20), amount: 5000, method: 'Cash', bank: '', reference: '', notes: 'Advance for the next trip', attachment: null, createdAt: iso(11, 20, 12), createdBy: ACC },
+  ];
+  carrierPayments.forEach((c) => activity.push({ id: `ba-cp-${c.id}`, module: 'settlement', recordId: c.receiptNo, action: 'created', text: `paid ${c.receiptNo} · PKR ${c.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} to the carrier`, user: ACC, at: c.createdAt }));
+  // Dray Off: additional expense and discount at shipper level.
+  const adjustments: AdditionalEntry[] = [
+    { id: 'ae1', entryId: 'AE-6694-1127', shipperKind: 'LC', shipperId: 'lc2', date: day(11, 27), type: 'expense', head: 'BL Surrender Charges', amount: 3500, remarks: 'For OD-MJS-1911-000001', createdAt: iso(11, 27, 11), createdBy: ACC },
+    { id: 'ae2', entryId: 'AE-2318-1120', shipperKind: 'NLC', shipperId: 'sh5', date: day(11, 20), type: 'discount', head: 'Seasonal Discount', amount: 1000, remarks: '', createdAt: iso(11, 20, 16), createdBy: ACC },
+  ];
+  adjustments.forEach((a) => {
+    const o = orders.find((x) => x.shipperKind === a.shipperKind && x.shipperId === a.shipperId)!;
+    post(o, `${a.date}T${a.createdAt.slice(11)}`, a.type, a.entryId, a.type === 'expense' ? `Additional expense · ${a.head}` : `Discount · ${a.head}`, a.type === 'expense' ? a.amount : 0, a.type === 'discount' ? a.amount : 0, false);
+  });
+  // Payment reminders.
+  const reminderSettings: Record<string, ReminderSetting> = {
+    'lc-lc2': { enabled: true, interval: 3, lastAuto: iso(11, 28, 9) },
+    'nlc-sh5': { enabled: true, interval: 5 },
+  };
+  const reminders: ReminderLog[] = [
+    { id: 'rm1', shipper: 'lc-lc2', to: 'info@mujahidseafoods.com', at: iso(11, 28, 9), type: 'automatic', sender: 'System', result: 'sent', amount: 60000, orders: 1 },
+    { id: 'rm2', shipper: 'lc-lc2', to: 'info@mujahidseafoods.com', at: iso(11, 29, 14, 20), type: 'manual', sender: ACC, result: 'sent', amount: 63500, orders: 1 },
+  ];
+
+  return { billings, ledger, payments, carrierPayments, adjustments, reminderSettings, reminders, activity, receiptSeq: 6 };
 }

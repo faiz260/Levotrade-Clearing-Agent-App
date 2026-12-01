@@ -31,7 +31,7 @@ export const EXPENSE_HEADS: { head: string; service: ServiceKey; currency: 'PKR'
 export const CARRIER_HEADS = EXPENSE_HEADS.filter((h) => h.carrier).map((h) => h.head);
 export const SERVICE_LABEL: Record<ServiceKey, string> = { ca: 'Clearance Agent Services', ff: 'Freight Forwarding Services' };
 export const INVOICE_LABEL = { consolidated: 'Consolidated Sales Invoice', ca: 'Clearance Agent Invoice', ff: 'Freight Forwarder Invoice' } as const;
-export const PAYMENT_METHODS = ['Bank transfer', 'Cheque', 'Online (IBFT / RAAST)', 'Cash'];
+
 
 /** Empty charge lines for a new billing: every standard head, Same as paid checked. */
 export function blankLines(): ChargeLine[] {

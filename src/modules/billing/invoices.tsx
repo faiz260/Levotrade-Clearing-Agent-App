@@ -4,6 +4,7 @@ import { CA_COMPANY } from '../../store/orderRef';
 import { INVOICE_LABEL } from '../../store/billingRef';
 import { DocRow as Row, PrintablePdf } from '../../engine/print';
 import { fmtDate } from '../../lib/format';
+import { dmy } from '../settlement/calc';
 import { orderShipper } from '../orders/logic';
 import { amountInWords, billTo, isMoney, money, round2, sectionTotals, shipperBalance } from './calc';
 
@@ -203,57 +204,109 @@ export function InvoicePdf({ db, order, invoice, billing, tax, onClose }: { db: 
   );
 }
 
-/* ================= Master Invoice (from the shipper's ledger) ================= */
-export function masterInvoicePage(db: DB, kind: 'LC' | 'NLC', id: string, at = new Date()): ReactNode {
+/* ================= Master Invoice (FR-11-UC-05) ================= */
+const ROWS_PER_PAGE = 16;
+/** Unpaid invoices, available advance and net dues for one shipper. Read-only: it changes no record. */
+export function masterInvoiceData(db: DB, kind: 'LC' | 'NLC', id: string, at = new Date()) {
   const bal = shipperBalance(db, kind, id);
   const s = kind === 'NLC' ? db.shippers.find((x) => x.id === id) : null;
   const lc = kind === 'LC' ? db.lcShippers.find((x) => x.id === id) : null;
-  const name = s?.name || lc?.name || '';
-  const address = s?.address || db.lcProfiles?.[id]?.address || lc?.city || '';
   const rows = bal.orders.filter((o) => o.outstanding > 0).map((o) => {
     const order = db.orders.find((x) => x.id === o.orderId)!;
     const inv = db.billings.find((b) => b.orderId === o.orderId)?.invoices.filter((i) => i.status === 'current') || [];
-    return { ...o, code: order.orderId, invoices: inv.map((i) => i.number).join(', '), date: inv.map((i) => i.issuedAt).sort()[0] };
-  }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  const total = round2(rows.reduce((t, r) => t + r.outstanding, 0));
-  const ref = `MI-${(s?.code || lc?.code || '').toUpperCase()}-${String(at.getDate()).padStart(2, '0')}${String(at.getMonth() + 1).padStart(2, '0')}${at.getFullYear()}`;
+    return { ...o, code: order.orderId, orderDate: order.orderDate, invoices: inv.map((i) => i.number).join(', '), containers: order.containers.map((c) => c.containerNo).join(', '), destination: `${order.destinationPort}, ${order.destinationCountry}`, first: inv.map((i) => i.issuedAt).sort()[0] || '' };
+  }).sort((a, b) => (a.first || '').localeCompare(b.first || ''));
+  const invoiceTotal = round2(rows.reduce((t, r) => t + r.outstanding, 0));
+  const adj = round2(bal.expenses - bal.discounts);
+  const totalUnpaid = bal.outstanding;
+  const net = Math.max(round2(totalUnpaid - bal.advance), 0);
+  const code = (s?.code || lc?.code || '').toUpperCase();
+  const ref = `MI-${code}-${String(at.getDate()).padStart(2, '0')}${String(at.getMonth() + 1).padStart(2, '0')}${at.getFullYear()}`;
+  return { name: s?.name || lc?.name || '', code, email: s?.email || lc?.email || '', rows, invoiceTotal, adj, totalUnpaid, advance: bal.advance, net, ref, at };
+}
+
+function MasterHead({ d }: { d: ReturnType<typeof masterInvoiceData> }) {
   return (
     <>
-      <Letterhead />
+      <header className="ca-mi-head">
+        {CA_COMPANY.logo ? <img src={CA_COMPANY.logo} alt="" className="ca-mi-head__logo" /> : null}
+        <div className="ca-mi-head__co">
+          <div className="ca-doc-head__name">{CA_COMPANY.name}</div>
+          <div>{CA_COMPANY.address}</div>
+          <div>Phone {CA_COMPANY.phone} · {CA_COMPANY.email} · N.T.N. {CA_COMPANY.ntn}</div>
+        </div>
+      </header>
       <h2 className="ca-doc-title">MASTER INVOICE</h2>
-      <p className="ca-doc-subtitle">Statement of amounts outstanding · from the shipper’s general ledger</p>
       <div className="ca-doc-cols">
         <table className="ca-doc-kv"><tbody>
-          <tr><th colSpan={2} className="ca-doc-kv__cap">Bill to</th></tr>
-          <Row label="Shipper" value={name} />
-          <Row label="Address" value={address} />
-          <Row label="Shipper Type" value={kind === 'LC' ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)'} />
+          <tr><th colSpan={2} className="ca-doc-kv__cap">Shipper Details</th></tr>
+          <Row label="Shipper Name" value={<b>{d.name}</b>} />
         </tbody></table>
         <table className="ca-doc-kv"><tbody>
-          <tr><th colSpan={2} className="ca-doc-kv__cap">Statement</th></tr>
-          <Row label="Reference" value={<b>{ref}</b>} />
-          <Row label="Statement Date" value={fmtDate(at.toISOString())} />
-          <Row label="Orders Outstanding" value={String(rows.length)} />
-          {bal.advance > 0 ? <Row label="Advance Held" value={money(bal.advance)} /> : null}
+          <tr><th colSpan={2} className="ca-doc-kv__cap">Statement Details</th></tr>
+          <Row label="Reference" value={d.ref} />
+          <Row label="Statement Date" value={dmy(d.at.toISOString())} />
+          <Row label="Generation Date" value={`${dmy(d.at.toISOString())} ${String(d.at.getHours()).padStart(2, '0')}:${String(d.at.getMinutes()).padStart(2, '0')}`} />
         </tbody></table>
-      </div>
-      <table className="ca-doc-grid">
-        <thead><tr><th>#</th><th>Order ID</th><th>Invoice no(s).</th><th>Invoice date</th><th className="is-num">Billed</th><th className="is-num">Received</th><th className="is-num">Outstanding</th></tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.orderId}>
-              <td>{i + 1}</td><td>{r.code}</td><td>{r.invoices}</td><td>{fmtDate(r.date)}</td>
-              <td className="is-num">{num(r.billed)}</td><td className="is-num">{num(r.received)}</td><td className="is-num">{num(r.outstanding)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot><tr className="is-total"><td colSpan={6}>Total outstanding</td><td className="is-num">PKR {num(total)}</td></tr></tfoot>
-      </table>
-      <p className="ca-doc-words"><b>Amount in words:</b> {amountInWords(total)}</p>
-      <p className="ca-doc-small">Settled orders and replaced invoices are not listed. This statement does not change the ledger.{bal.advance > 0 ? ` An advance of ${money(bal.advance)} is held and can be applied on request.` : ''}</p>
-      <div className="ca-doc-sign ca-doc-sign--right">
-        <div><span className="ca-doc-stamp">Stamp</span><span className="ca-doc-sign__line" />For {CA_COMPANY.name}</div>
       </div>
     </>
   );
+}
+function MasterFoot() {
+  return (
+    <footer className="ca-mi-foot">
+      <span>{CA_COMPANY.name} · {CA_COMPANY.address} · {CA_COMPANY.phone}</span>
+      <span className="ca-mi-foot__brand">Powered by <b>LEVOTRADE</b></span>
+    </footer>
+  );
+}
+
+/** One PDF page per 16 invoices; the table header repeats on every page, totals on the last. */
+export function masterInvoicePages(db: DB, kind: 'LC' | 'NLC', id: string, at = new Date()): ReactNode[] {
+  const d = masterInvoiceData(db, kind, id, at);
+  const chunks: (typeof d.rows)[] = [];
+  for (let i = 0; i < d.rows.length; i += ROWS_PER_PAGE) chunks.push(d.rows.slice(i, i + ROWS_PER_PAGE));
+  if (!chunks.length) chunks.push([]);
+  const head = <thead><tr><th>S/N</th><th>Order Date</th><th>Order ID</th><th>Invoice Number</th><th>Container Number(s)</th><th>Destination</th><th className="is-num">Total Amount (PKR)</th></tr></thead>;
+  return chunks.map((chunk, pi) => {
+    const last = pi === chunks.length - 1;
+    return (
+      <div className="ca-mi" key={pi}>
+        <MasterHead d={d} />
+        {d.rows.length ? (
+          <table className="ca-doc-grid ca-mi-grid">
+            {head}
+            <tbody>
+              {chunk.map((r, i) => (
+                <tr key={r.orderId}>
+                  <td>{pi * ROWS_PER_PAGE + i + 1}</td><td>{dmy(r.orderDate)}</td><td>{r.code}</td><td>{r.invoices}</td><td>{r.containers}</td><td>{r.destination}</td><td className="is-num">{num(r.outstanding)}</td>
+                </tr>
+              ))}
+            </tbody>
+            {!last ? <tfoot><tr><td colSpan={6}>Continued on the next page</td><td className="is-num">{num(chunk.reduce((t, r) => t + r.outstanding, 0))}</td></tr></tfoot> : null}
+          </table>
+        ) : <p className="ca-mi-none">No unpaid invoices found for this shipper.</p>}
+        {last ? (
+          <>
+            <table className="ca-doc-grid ca-mi-sum">
+              <tbody>
+                <tr><td>Unpaid Invoices</td><td className="is-num">{d.rows.length}</td></tr>
+                {d.adj !== 0 ? <tr><td>Invoices Outstanding</td><td className="is-num">{num(d.invoiceTotal)}</td></tr> : null}
+                {d.adj !== 0 ? <tr><td>{d.adj > 0 ? 'Add: Additional Expenses (net of discounts)' : 'Less: Discounts (net of additional expenses)'}</td><td className="is-num">{d.adj > 0 ? num(d.adj) : `(${num(-d.adj)})`}</td></tr> : null}
+                <tr className="is-strong"><td>Total Unpaid Amount</td><td className="is-num">PKR {num(d.totalUnpaid)}</td></tr>
+                <tr><td>Less: Available Advance</td><td className="is-num">({num(d.advance)})</td></tr>
+              </tbody>
+              <tfoot><tr className="is-total"><td>Net Outstanding Dues</td><td className="is-num">PKR {num(d.net)}</td></tr></tfoot>
+            </table>
+            <p className="ca-doc-words"><b>Amount in words:</b> {amountInWords(d.net)}</p>
+            <div className="ca-doc-sign ca-doc-sign--right">
+              <div>{CA_COMPANY.stamp ? <img src={CA_COMPANY.stamp} alt="" className="ca-mi-stamp" /> : <span className="ca-doc-stamp">Stamp</span>}<span className="ca-doc-sign__line" />Authorized Signature · For {CA_COMPANY.name}</div>
+            </div>
+            <p className="ca-doc-small">This is a system-generated statement of unpaid invoices from the shipper’s ledger. It doesn’t change any order, invoice, settlement or ledger balance.</p>
+          </>
+        ) : null}
+        <MasterFoot />
+      </div>
+    );
+  });
 }

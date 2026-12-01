@@ -3,26 +3,28 @@ export interface NavLeafDef { id: string; label: string; path: string }
 export interface NavItemDef { id: string; label: string; icon: string; path?: string; children?: NavLeafDef[] }
 export interface NavSectionDef { id: string; label: string; items: NavItemDef[] }
 
+export const SETTLE = '/settlement-management';
 export const NAV: NavSectionDef[] = [
   { id: 'main', label: 'Main', items: [{ id: 'home', label: 'Home', icon: 'dashboard', path: '/' }] },
-  { id: 'ops', label: 'Operations', items: [{ id: 'orders', label: 'Orders', icon: 'inventory_2', path: '/orders' }] },
+  {
+    id: 'ops', label: 'Operations', items: [
+      { id: 'orders', label: 'Orders', icon: 'assignment', path: '/orders' },
+      { id: 'settlements', label: 'Settlements', icon: 'account_balance', path: `${SETTLE}/settlements` },
+      { id: 'dray-off', label: 'Dray Off', icon: 'account_balance', path: `${SETTLE}/dray-off` },
+      { id: 'shipper-ledger', label: 'Shipper\'s Ledger', icon: 'receipt_long', path: `${SETTLE}/shipper-ledger` },
+      { id: 'carrier-ledger', label: 'Carrier Service Ledger', icon: 'local_shipping', path: `${SETTLE}/carrier-service-ledger` },
+    ],
+  },
   {
     id: 'md', label: 'Master Data', items: [
-      { id: 'shippers', label: 'Shippers', icon: 'groups', path: '/shippers' },
-      { id: 'commodities', label: 'Commodities', icon: 'package_2', path: '/commodities' },
-      { id: 'pickup', label: 'Container Pickup Locations', icon: 'warehouse', path: '/container-pickup-locations' },
+      { id: 'shippers', label: 'My Shippers', icon: 'groups', path: '/shippers' },
+      { id: 'commodities', label: 'Commodities', icon: 'inventory_2', path: '/commodities' },
+      { id: 'pickup', label: 'Container Pickup Locations', icon: 'location_on', path: '/container-pickup-locations' },
       { id: 'lines', label: 'Shipping Line & Vessel', icon: 'directions_boat', path: '/shipping-line-vessel' },
       { id: 'carriers', label: 'Carrier Management', icon: 'local_shipping', path: '/carrier-management' },
     ],
   },
-  {
-    id: 'fin', label: 'Finance', items: [
-      { id: 'billing', label: 'Order Billings', icon: 'receipt_long', path: '/order-billings' },
-      { id: 'settlement', label: 'Settlement Management', icon: 'account_balance', children: [
-        { id: 'shipper-ledger', label: 'Shipper Ledger', path: '/settlement-management/shipper-ledger' },
-      ] },
-    ],
-  },
+  { id: 'fin', label: 'Finance', items: [{ id: 'billing', label: 'Order Billings', icon: 'receipt_long', path: '/order-billings' }] },
   {
     id: 'rep', label: 'Reports', items: [
       { id: 'reports', label: 'System Reports', icon: 'bar_chart', children: [
@@ -33,7 +35,7 @@ export const NAV: NavSectionDef[] = [
     ],
   },
   {
-    id: 'adm', label: 'Administration', items: [
+    id: 'adm', label: 'Admin & Reports', items: [
       { id: 'usermgmt', label: 'User Management', icon: 'manage_accounts', children: [
         { id: 'users', label: 'Users', path: '/user-management/users' },
         { id: 'roles', label: 'Roles', path: '/user-management/roles' },

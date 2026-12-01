@@ -223,13 +223,14 @@ export function buildSeed(): DB {
   );
   const bill = buildBilling(ord.orders);
   notifications.unshift(
-    { id: 'n7', module: 'billing', icon: 'payments', message: 'Ayesha Khan recorded RCPT-000001 · PKR 40,000.00 from Mujahid Seafoods', at: at(26, 10, 5), unread: true, href: '/settlement-management/shipper-ledger/lc-lc2', moduleLabel: 'Shipper Ledger' },
+    { id: 'n7', module: 'billing', icon: 'payments', message: 'Ayesha Khan recorded STL-000001 · PKR 40,000.00 from Mujahid Seafoods', at: at(26, 10, 5), unread: true, href: '/settlement-management/shipper-ledger/lc-lc2', moduleLabel: 'Shipper\'s Ledger' },
   );
   return {
-    version: 5,
+    version: 6,
     companies, carriers, drivers, commodities, yards, lines, vessels, shippers, premises, lcShippers, users, roles,
     orders: ord.orders, lcProfiles: LC_PROFILES,
     billings: bill.billings, ledger: bill.ledger, payments: bill.payments,
+    carrierPayments: bill.carrierPayments, adjustments: bill.adjustments, reminderSettings: bill.reminderSettings, reminders: bill.reminders,
     activity: [...bill.activity, ...ord.activity, ...activity], notifications, counters: { shipperSeq: shippers.length, orderSeq: ord.orderSeq, receiptSeq: bill.receiptSeq },
   };
 }

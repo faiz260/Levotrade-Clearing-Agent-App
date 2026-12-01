@@ -1,5 +1,5 @@
 import { getDb, mutate } from '../../store/db';
-import type { Billing, DB, Invoice, LedgerEntry, Order, Payment } from '../../store/types';
+import type { Billing, DB, Invoice, LedgerEntry, Order } from '../../store/types';
 import { blankLines } from '../../store/billingRef';
 import { CURRENT_USER } from '../../store/constants';
 import { addActivity } from '../../engine/records';
@@ -139,25 +139,4 @@ export function unpaidOrders(db: DB, kind: string, id: string) {
     .map(({ b, o }) => ({ orderId: o.id, code: o.orderId, first: b.invoices.map((i) => i.issuedAt).sort()[0] || b.submittedAt || '', ...orderBalance(db, o.id) }))
     .filter((x) => x.outstanding > 0)
     .sort((a, b) => a.first.localeCompare(b.first));
-}
-
-export function recordPayment(kind: 'LC' | 'NLC', id: string, p: { date: string; amount: number; method: string; bank: string; reference: string; notes: string; how: Allocation }) {
-  const db = getDb();
-  const { allocations, advance } = allocate(db, kind, id, p.amount, p.how);
-  const seq = (db.counters.receiptSeq || 0) + 1;
-  const receiptNo = `RCPT-${String(seq).padStart(6, '0')}`;
-  const now = new Date().toISOString();
-  const pay: Payment = { id: uid('pm'), receiptNo, shipperKind: kind, shipperId: id, date: p.date, amount: p.amount, method: p.method, bank: p.bank, reference: p.reference, notes: p.notes, allocations, createdAt: now, createdBy: CURRENT_USER.name };
-  const entry: LedgerEntry = {
-    id: uid('le'), shipperKind: kind, shipperId: id, orderId: allocations.length === 1 ? allocations[0].orderId : undefined,
-    date: `${p.date}T${now.slice(11)}`, kind: 'payment', ref: receiptNo, description: `${allocations.length ? 'Payment received' : 'Advance received'} · ${p.method}`, debit: 0, credit: p.amount,
-  };
-  mutate((x) => {
-    x.payments = [pay, ...x.payments];
-    x.ledger = [...x.ledger, entry];
-    x.counters = { ...x.counters, receiptSeq: seq };
-  });
-  const codes = allocations.map((a) => db.orders.find((o) => o.id === a.orderId)?.orderId).join(', ');
-  addActivity({ module: 'settlement', recordId: shipperRef(kind, id), action: 'created', text: `recorded ${receiptNo} · ${money(p.amount)}${codes ? ` against ${codes}` : ''}${advance > 0 ? ` (${money(advance)} kept as advance)` : ''}` });
-  return { receiptNo, allocations, advance };
 }

@@ -312,7 +312,8 @@ export interface LedgerEntry {
   /** Order record id; empty for advances. */
   orderId?: string;
   date: string;
-  kind: 'invoice' | 'adjustment' | 'payment';
+  /** expense / discount: Dray Off entries at shipper level (no order). */
+  kind: 'invoice' | 'adjustment' | 'payment' | 'expense' | 'discount';
   ref: string;
   description: string;
   debit: number;
@@ -330,8 +331,62 @@ export interface Payment {
   reference: string;
   notes: string;
   allocations: { orderId: string; amount: number }[];
+  /** How the payment was applied ("oldest", an order id, or "advance"); reused when the settlement is edited. */
+  how?: string;
+  attachment?: StoredFile | null;
   createdAt: string;
   createdBy: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+/* ---------- Settlement Management (FR-11) ---------- */
+/** Payment to an outsourced Carrier Service Provider (Pay to Carrier Service Provider). */
+export interface CarrierPayment {
+  id: string;
+  /** Settlement ID, same sequence as shipper receipts (STL-000001). */
+  receiptNo: string;
+  companyId: string;
+  date: string;
+  amount: number;
+  method: string;
+  bank: string;
+  reference: string;
+  notes: string;
+  attachment?: StoredFile | null;
+  createdAt: string;
+  createdBy: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+/** Dray Off: additional expense (debit) or discount (credit) at shipper level. */
+export interface AdditionalEntry {
+  id: string;
+  /** AE-RRRR-MMDD */
+  entryId: string;
+  shipperKind: ShipperKind;
+  shipperId: string;
+  date: string;
+  type: 'expense' | 'discount';
+  head: string;
+  amount: number;
+  remarks: string;
+  createdAt: string;
+  createdBy: string;
+}
+export interface ReminderSetting { enabled: boolean; interval: number; lastAuto?: string; failedKey?: string }
+export interface ReminderLog {
+  id: string;
+  /** shipperRef: nlc-sh1 / lc-lc2 */
+  shipper: string;
+  to: string;
+  at: string;
+  type: 'automatic' | 'manual';
+  sender: string;
+  result: 'sent' | 'failed';
+  amount: number;
+  orders: number;
+  note?: string;
 }
 
 export interface DB {
@@ -356,6 +411,10 @@ export interface DB {
   billings: Billing[];
   ledger: LedgerEntry[];
   payments: Payment[];
+  carrierPayments: CarrierPayment[];
+  adjustments: AdditionalEntry[];
+  reminderSettings: Record<string, ReminderSetting>;
+  reminders: ReminderLog[];
   counters: { shipperSeq: number; orderSeq: Record<string, number>; receiptSeq?: number };
   /** Extra collections later chats add (orders, billing…). */
   [extra: string]: unknown;

@@ -307,3 +307,34 @@ b, strong { font-weight: 600; }
 .ca-doc-grid .ca-doc-grid__cap { background: var(--primary-900, #023E3F); color: #fff; text-align: center; letter-spacing: .02em; }
 .ca-doc-fx, .ca-doc-muted { color: var(--neutral-600); }
 .ca-doc-grid--sum { width: 55%; margin-left: auto; }
+
+/* ================= Settlement Management (FR-11) ================= */
+.ca-txn { display: flex; flex-direction: column; gap: var(--space-3); }
+.ca-txn__filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); padding: var(--space-4); background: var(--surface); border: 1px solid var(--neutral-200); border-radius: var(--radius-control); }
+.ca-txn__filter .ca-field { width: 220px; }
+.ca-txn__btns { display: flex; gap: var(--space-2); }
+.ca-txn__sum { margin-left: auto; display: flex; gap: var(--space-5); color: var(--neutral-700); font-size: 13px; line-height: 20px; }
+.ca-txn__sum b { color: var(--neutral-900); font-weight: 600; margin-left: var(--space-1); }
+.ca-txn-section .ca-txn__filter { border: 0; padding: 0 0 var(--space-2); }
+.ca-settle-preview { margin-top: var(--space-4); max-width: 520px; margin-left: auto; }
+.ca-attach { color: var(--neutral-700); font-size: 13px; }
+.ca-switch-row { display: flex; gap: var(--space-3); align-items: flex-start; font-size: 14px; line-height: 20px; }
+.ca-remind-now { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); border: 1px solid var(--neutral-200); border-radius: var(--radius-control); font-size: 14px; line-height: 20px; }
+.ca-remind-now .ca-muted { font-size: 13px; }
+
+/* Master Invoice PDF */
+.ca-mi { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.ca-mi-head { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--neutral-900); padding-bottom: 8px; }
+.ca-mi-head__logo { width: 64px; height: auto; }
+.ca-mi-head__co { display: flex; flex-direction: column; gap: 1px; }
+.ca-mi-grid th, .ca-mi-grid td { font-size: 9px; line-height: 12px; }
+.ca-mi-sum { width: 60%; margin-left: auto; }
+.ca-mi-sum tr.is-strong td { font-weight: 600; font-size: 11px; }
+.ca-mi-sum tfoot .is-total td { font-size: 12px; }
+.ca-mi-none { margin: 12px 0; padding: 14px; border: 1px solid var(--neutral-400); text-align: center; font-weight: 600; }
+.ca-mi-stamp { align-self: flex-end; width: 70px; height: auto; opacity: .9; }
+.ca-mi-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--neutral-200); padding-top: 6px; font-size: 8px; color: var(--neutral-600); }
+.ca-mi-foot__brand { color: var(--neutral-500); padding-right: 46px; }
+.ca-mi-foot__brand b { letter-spacing: .08em; font-weight: 600; }
+.ca-txn td:has(.ca-wrap) { white-space: normal; }
+.ca-txn .ca-wrap { white-space: normal; display: block; min-width: 170px; max-width: 240px; }
