@@ -6,7 +6,7 @@ import { countryCode } from '../../store/orderRef';
 import { ActivityPage, HOME } from '../../engine/pages';
 import { Shell } from '../../app/Shell';
 import { DiscardConfirm } from '../../engine/Confirm';
-import { fmtDate } from '../../lib/format';
+import { fmtDate, fmtDateTime } from '../../lib/format';
 import { NotFound } from '../common';
 import { ORDERS, STEP_LABEL, nextStep, orderShipper, orderStatusBadge, shipperRef, stageOf, stepState, type StepId } from './logic';
 import { BookingForm, GdForm, TrackingForm, VesselForm, type StepProps } from './steps';
@@ -85,7 +85,9 @@ export function OrderPage() {
       { label: 'Booking No.', value: o.booking?.bookingNo || '-' },
       { label: 'Shipping Line', value: line?.name || '-' },
       { label: 'Vessel · Voyage', value: vessel ? `${vessel.name} · ${o.vessel?.voyageNo}` : '-' },
-      { label: 'Notes', value: o.notes || '-' },
+      { label: 'Created Date', value: `${fmtDateTime(o.createdAt)} · ${o.createdBy}` },
+      { label: 'Last Updated', value: `${fmtDateTime(o.updatedAt)} · ${o.updatedBy}` },
+      { label: 'Notes', value: o.notes || '-', span: 2 },
     ]} />
   );
 
@@ -98,9 +100,6 @@ export function OrderPage() {
         title={o.orderId}
         status={<span className="ca-title-tags">{kindTag(o.shipperKind)}<L.StatusBadge {...orderStatusBadge(o)} />{o.status === 'active' && stage !== 'completed' ? <StateChip stage={stage} kind={o.shipperKind} /> : null}</span>}
         actions={[
-          o.status === 'active'
-            ? <L.Button key="tg" variant="danger-soft" icon="block" label="Deactivate" onClick={() => acts.run(o, 'toggle')} />
-            : <L.Button key="tg" variant="success-soft" icon="toggle_on" label="Activate" onClick={() => acts.run(o, 'toggle')} />,
           <L.MenuButton key="dc" variant="outline" icon="article" label="Documents" align="end"
             items={[
               { id: 'documents', label: 'Shipment Documents', icon: 'description' },

@@ -12,7 +12,8 @@ export function sectionTotals(lines: ChargeLine[], tax: ServiceTax, service: Ser
   const ls = lines.filter((l) => l.service === service && isMoney(l));
   const pkr = ls.filter((l) => l.currency === 'PKR').reduce((s, l) => s + billTo(l), 0);
   const usd = ls.filter((l) => l.currency === 'USD').reduce((s, l) => s + billTo(l), 0);
-  const subtotalPkr = round2(pkr + usd * (rate || 0));
+  /* Service charges are billed from the section's Service Amount (there is no Services Charges row). */
+  const subtotalPkr = round2(pkr + usd * (rate || 0) + (tax.serviceAmount || 0));
   const salesTax = tax.salesTax || 0;
   const carrier = ls.filter(countsAsCarrier).reduce((s, l) => s + (l.actualPaid || 0) * (l.currency === 'USD' ? rate || 0 : 1), 0);
   return { pkr, usd, subtotalPkr, serviceAmount: tax.serviceAmount || 0, salesTax, total: round2(subtotalPkr + salesTax), carrier: round2(carrier), needsRate: usd > 0 };

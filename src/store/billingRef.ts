@@ -7,7 +7,6 @@ export const EXPENSE_HEADS: { head: string; service: ServiceKey; currency: 'PKR'
   { head: 'Trailer Detention', service: 'ca', currency: 'PKR', carrier: true },
   { head: 'Token/PSW', service: 'ca', currency: 'PKR' },
   { head: 'Customs Seal', service: 'ca', currency: 'PKR' },
-  { head: 'Services Charges', service: 'ca', currency: 'PKR' },
   { head: 'Fisheries Gate & Weight', service: 'ca', currency: 'PKR' },
   { head: 'Examination Charges', service: 'ca', currency: 'PKR' },
   { head: 'Export Certificate', service: 'ca', currency: 'PKR' },

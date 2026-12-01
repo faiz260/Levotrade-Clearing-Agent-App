@@ -16,7 +16,7 @@ function lines(fill: Fill): ChargeLine[] {
     return Array.isArray(v) ? { ...l, actualPaid: v[0], same: false, billToShipper: v[1] } : { ...l, actualPaid: v, billToShipper: null };
   });
 }
-const tax = (ca: [number, number] | null, ff: [number, number] | null): Record<'ca' | 'ff', ServiceTax> => ({
+const tax = (ca: [number, number | null] | null, ff: [number, number | null] | null): Record<'ca' | 'ff', ServiceTax> => ({
   ca: { serviceAmount: ca ? ca[0] : null, salesTax: ca ? ca[1] : null },
   ff: { serviceAmount: ff ? ff[0] : null, salesTax: ff ? ff[1] : null },
 });
@@ -35,7 +35,7 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
   /* ---------- od1 · OD-MJS-1911-000001 (LC) — worked example ---------- */
   {
     const o = byId('od1');
-    const l = lines({ 'Port Charges': 12500, 'Trailer Charges': [16500, 18000], 'Token/PSW': 1200, 'Customs Seal': 1350, 'Services Charges': 13000, 'Fisheries Gate & Weight': 4500, 'Examination Charges': 3000, 'Export Certificate': 2500, 'Chamber Certificate': 1000, 'FTA Charges': 1000, 'Freight Charges': 100, 'Bill of Lading': 25, 'Insurance Charges': 5000 });
+    const l = lines({ 'Port Charges': 12500, 'Trailer Charges': [16500, 18000], 'Token/PSW': 1200, 'Customs Seal': 1350, 'Fisheries Gate & Weight': 4500, 'Examination Charges': 3000, 'Export Certificate': 2500, 'Chamber Certificate': 1000, 'FTA Charges': 1000, 'Freight Charges': 100, 'Bill of Lading': 25, 'Insurance Charges': 5000 });
     const t = tax([13000, 1950], null);
     const snap = { lines: l, tax: t, exchangeRate: 280, rateDate: day(11, 24) };
     const tot = billingTotals({ lines: l, tax: t, exchangeRate: 280 });
@@ -57,11 +57,11 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
   /* ---------- od2 · OD-EFE-2610-000009 (LC) — consolidated, no sales tax, settled ---------- */
   {
     const o = byId('od2');
-    const l = lines({ 'Port Charges': 14000, 'Trailer Charges': [24000, 27000], 'Token/PSW': 1200, 'Customs Seal': 2025, 'Services Charges': 18000, 'Fisheries Gate & Weight': 6750, 'Examination Charges': 3000, 'Export Certificate': 2500, 'Freight Charges': 1650, 'Bill of Lading': 25, 'Insurance Charges': 6000 });
-    const t = tax(null, null);
+    const l = lines({ 'Port Charges': 14000, 'Trailer Charges': [24000, 27000], 'Token/PSW': 1200, 'Customs Seal': 2025, 'Fisheries Gate & Weight': 6750, 'Examination Charges': 3000, 'Export Certificate': 2500, 'Freight Charges': 1650, 'Bill of Lading': 25, 'Insurance Charges': 6000 });
+    const t = tax([18000, null], null);
     const tot = billingTotals({ lines: l, tax: t, exchangeRate: 280 });
     const snap = { lines: l, tax: t, exchangeRate: 280, rateDate: day(11, 3) };
-    billings.push({ id: 'bl2', orderId: o.id, status: 'submitted', lines: l, tax: t, arrangement: 'consolidated', exchangeRate: 280, rateDate: day(11, 3), invoices: [{ number: 'INV-03119052', kind: 'consolidated', issuedAt: iso(11, 3, 16), amount: tot.total, serviceAmount: 0, salesTax: 0, status: 'current', snapshot: snap }], postedTotal: tot.total, postedCarrierCost: tot.carrier, submittedAt: iso(11, 3, 16), updatedAt: iso(11, 3, 16), updatedBy: ACC });
+    billings.push({ id: 'bl2', orderId: o.id, status: 'submitted', lines: l, tax: t, arrangement: 'consolidated', exchangeRate: 280, rateDate: day(11, 3), invoices: [{ number: 'INV-03119052', kind: 'consolidated', issuedAt: iso(11, 3, 16), amount: tot.total, serviceAmount: 18000, salesTax: 0, status: 'current', snapshot: snap }], postedTotal: tot.total, postedCarrierCost: tot.carrier, submittedAt: iso(11, 3, 16), updatedAt: iso(11, 3, 16), updatedBy: ACC });
     post(o, iso(11, 3, 16), 'invoice', 'INV-03119052', 'Consolidated Sales Invoice', tot.total, 0);
     act(o.id, `submitted billing to the exporter: INV-03119052 (PKR ${tot.total.toLocaleString('en-US', { minimumFractionDigits: 2 })})`, iso(11, 3, 16), [{ field: 'Status', from: 'Invoice Charges', to: 'Completed' }]);
     payments.push({ id: 'pm2', receiptNo: 'RCPT-000002', shipperKind: 'LC', shipperId: 'lc3', date: day(11, 9), amount: tot.total, method: 'Bank transfer', bank: 'mcb', reference: 'MCB-IBFT-209114', notes: 'Full settlement of INV-03119052', allocations: [{ orderId: 'od2', amount: tot.total }], createdAt: iso(11, 9, 12), createdBy: ACC });
@@ -72,7 +72,7 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
   /* ---------- od13 · OD-SFP-1011-000002 (NLC) — separate, Clearance Agent only, part paid ---------- */
   {
     const o = byId('od13');
-    const l = lines({ 'Port Charges': 6500, 'Trailer Charges': [8000, 9000], 'Token/PSW': 1200, 'Customs Seal': 675, 'Services Charges': 9000, 'Examination Charges': 3000, 'Export Certificate': 2500, 'Fumigation Charges': 4500 });
+    const l = lines({ 'Port Charges': 6500, 'Trailer Charges': [8000, 9000], 'Token/PSW': 1200, 'Customs Seal': 675, 'Examination Charges': 3000, 'Export Certificate': 2500, 'Fumigation Charges': 4500 });
     const t = tax([9000, 1350], null);
     const tot = billingTotals({ lines: l, tax: t, exchangeRate: null });
     const snap = { lines: l, tax: t, exchangeRate: null, rateDate: '' };
@@ -87,8 +87,8 @@ export function buildBilling(orders: Order[]): { billings: Billing[]; ledger: Le
   /* ---------- od7 · OD-MSF-0511-000003 (NLC) — draft ---------- */
   {
     const o = byId('od7');
-    const l = lines({ 'Port Charges': 11000, 'Trailer Charges': 15000, 'Token/PSW': 1200, 'Customs Seal': 1350, 'Services Charges': 12000, 'Fisheries Gate & Weight': 4500, 'Freight Charges': 850 });
-    billings.push({ id: 'bl4', orderId: o.id, status: 'draft', lines: l, tax: tax(null, null), arrangement: 'consolidated', exchangeRate: null, rateDate: '', invoices: [], postedTotal: 0, postedCarrierCost: 0, updatedAt: iso(11, 26, 17), updatedBy: ACC });
+    const l = lines({ 'Port Charges': 11000, 'Trailer Charges': 15000, 'Token/PSW': 1200, 'Customs Seal': 1350, 'Fisheries Gate & Weight': 4500, 'Freight Charges': 850 });
+    billings.push({ id: 'bl4', orderId: o.id, status: 'draft', lines: l, tax: tax([12000, null], null), arrangement: 'consolidated', exchangeRate: null, rateDate: '', invoices: [], postedTotal: 0, postedCarrierCost: 0, updatedAt: iso(11, 26, 17), updatedBy: ACC });
     act(o.id, 'saved billing as draft', iso(11, 26, 17));
     o.billed = false;
   }

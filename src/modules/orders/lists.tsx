@@ -176,7 +176,7 @@ export function ShipperOrders() {
       trigger={<L.Button size="sm" icon="article" label="Generate documents" iconOnly menu disabled={!r.rec.booking} disabledReason={docsReason(r.rec)} />}>
       {(close: () => void) => (
         <L.ActionMenu static label="Documents"
-          actions={[{ id: 'gatepass', label: 'Gate Pass', icon: 'article', description: 'One page per container' }, { id: 'vgm', label: 'VGM Undertaking', icon: 'article', description: 'One per terminal' }]}
+          actions={[{ id: 'gatepass', label: 'Gate Pass', icon: 'article', description: 'One page per container' }, { id: 'vgm', label: 'VGM Undertaking', icon: 'article', description: 'One per container' }]}
           onSelect={(id: string) => { close(); acts.run(r.rec, id); }} />
       )}
     </L.Popover>

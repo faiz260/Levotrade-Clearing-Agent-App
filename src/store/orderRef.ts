@@ -55,6 +55,9 @@ export const DOCUMENT_TYPES = [
 /** The Clearance Agent's own letterhead (Gate Pass header). */
 export const CA_COMPANY = {
   name: 'Ocean Gate Clearing & Forwarding (Pvt) Ltd.',
+  short: 'OCEAN GATE',
+  logo: '/brand/ocean-gate-logo.png',
+  stamp: '/brand/ocean-gate-stamp.png',
   address: 'Office 405, 4th Floor, Business Avenue, Shahrah-e-Faisal, Karachi',
   chal: 'CHAL-1187',
   str: '32-77-8761-543-21',

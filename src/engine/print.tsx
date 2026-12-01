@@ -12,7 +12,7 @@ export function printPages() {
   setTimeout(() => window.print(), 50);
 }
 
-export function PrintablePdf({ fileName, title, generating, pages, onClose, delay = 900 }: {
+export function PrintablePdf({ fileName, title, generating, pages, onClose, delay = 900, pageClass }: {
   fileName: string;
   title: string;
   /** GeneratingCard copy shown while the document is "built". */
@@ -20,11 +20,13 @@ export function PrintablePdf({ fileName, title, generating, pages, onClose, dela
   pages: ReactNode[];
   onClose: () => void;
   delay?: number;
+  /** Extra class on every page, e.g. 'ca-doc--real' for templates drawn at a fixed A4 size. */
+  pageClass?: string;
 }) {
   const [ready, setReady] = useState(delay === 0);
   useEffect(() => { if (ready) return; const t = setTimeout(() => setReady(true), delay); return () => clearTimeout(t); }, [ready, delay]);
   if (!ready) return <L.GeneratingCard title={generating.title} text={generating.text} />;
-  const pageEls = pages.map((p, i) => <div key={i} className="ca-doc-page">{p}<span className="ca-doc-page__no">Page {i + 1} of {pages.length}</span></div>);
+  const pageEls = pages.map((p, i) => <div key={i} className={'ca-doc-page' + (pageClass ? ' ' + pageClass : '')}>{p}<span className="ca-doc-page__no">Page {i + 1} of {pages.length}</span></div>);
   return (
     <>
       <L.PdfPreviewDialog fileName={fileName} title={title} pages={pages.length} onClose={onClose} onDownload={printPages}>

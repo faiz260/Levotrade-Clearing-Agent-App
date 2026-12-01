@@ -14,7 +14,7 @@ import { ORDERS, orderShipper, shipperRef } from '../orders/logic';
 import { kindTag } from '../orders/lists';
 import { BILLINGS, LEDGER, billingBlockedReason, billingFor, canBill, hasCa, hasFf, newBilling, previewSubmit, saveDraft, submitBilling, type Draft } from './actions';
 import { billingErrors, billingTotals, countsAsCarrier, money, refreshPlan, round2, type SectionTotals } from './calc';
-import { InvoicePdf } from './invoices';
+import { InvoicePdf, orderTax } from './invoices';
 
 const pick = (b: Billing): Draft => ({ lines: b.lines, tax: b.tax, arrangement: b.arrangement, exchangeRate: b.exchangeRate, rateDate: b.rateDate });
 const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
@@ -152,7 +152,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
     {
       id: 'head', label: 'Expense Head', width: '30%',
       format: (_v: unknown, r: ChargeLine) => (
-        <span className="ca-inline">
+        <span className={'ca-inline' + (r.additional ? ' ca-added' : '')}>
           <span>{r.head}</span>
           {r.additional ? <L.Tag kind={r.expenseType === 'carrier' ? 'carrier-service' : 'na'} /> : null}
         </span>
@@ -187,7 +187,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
       <h3 className="ca-bill__h">Sales tax</h3>
       <div className="ca-bill-tax">
         <div className="ca-field" id={`f-${k}.serviceAmount`}>
-          <L.Field label="Service Amount" hint="Taxable service value for this section." error={err[`${k}.serviceAmount`]}>
+          <L.Field label="Service Amount" hint="Service charges billed to the shipper; also the taxable value." error={err[`${k}.serviceAmount`]}>
             <L.AmountInput prefix="PKR" value={tx.serviceAmount} onChange={(v: number | null) => setTax(k, 'serviceAmount', v)} />
           </L.Field>
         </div>
@@ -209,6 +209,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
     <L.SectionTotals className="ca-totals-bar" items={[
       ...(s.usd > 0 ? [{ label: 'USD Charges', value: money(s.usd, 'USD') }, { label: d.exchangeRate ? `In PKR at ${d.exchangeRate}` : 'In PKR (exchange rate not set)', value: d.exchangeRate ? money(round2(s.usd * d.exchangeRate)) : '—' }] : []),
       ...(k === 'ff' && s.pkr > 0 ? [{ label: 'PKR Charges', value: money(s.pkr) }] : []),
+      ...(s.serviceAmount > 0 ? [{ label: 'Service Charges', value: money(s.serviceAmount) }] : []),
       { label: 'Subtotal', value: money(s.subtotalPkr) },
       { label: 'Sales Tax', value: money(s.salesTax) },
       ...(s.carrier > 0 ? [{ label: 'Carrier Cost (Actual Paid)', value: money(s.carrier) }] : []),
@@ -313,7 +314,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
     content: history.length ? (
       <L.InvoiceHistoryTable rows={history.map((i) => ({
         id: i.number, number: i.number, date: fmtDate(i.issuedAt), amount: money(i.amount), status: i.status,
-        replacedBy: i.replacedBy, replacedByHref: `${BILLINGS}/${o.id}?tab=invoices`, noSalesTax: !(i.salesTax > 0),
+        replacedBy: i.replacedBy, replacedByHref: `${BILLINGS}/${o.id}?tab=invoices`, noSalesTax: !(orderTax(base).total > 0),
         onSales: () => setPdf({ inv: i, tax: false }), onTax: () => setPdf({ inv: i, tax: true }),
       }))} />
     ) : (
@@ -371,7 +372,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
         </L.Modal>
       ) : null}
       {working === 'submit' ? <L.GeneratingCard title="Issuing invoices…" text={`${o.orderId} · posting to ${shipper?.name}’s ledger`} /> : null}
-      {pdf ? <InvoicePdf db={db} order={o} invoice={pdf.inv} tax={pdf.tax} onClose={() => setPdf(null)} /> : null}
+      {pdf ? <InvoicePdf db={db} order={o} invoice={pdf.inv} billing={base} tax={pdf.tax} onClose={() => setPdf(null)} /> : null}
       <DiscardConfirm open={ask} onKeep={() => setAsk(false)} onDiscard={() => { setAsk(false); nav(BILLINGS); }} />
     </Shell>
   );

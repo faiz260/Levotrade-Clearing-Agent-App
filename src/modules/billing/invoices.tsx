@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { DB, Invoice, Order } from '../../store/types';
+import type { Billing, DB, Invoice, Order, ServiceKey } from '../../store/types';
 import { CA_COMPANY } from '../../store/orderRef';
 import { INVOICE_LABEL } from '../../store/billingRef';
 import { DocRow as Row, PrintablePdf } from '../../engine/print';
@@ -27,7 +27,7 @@ function Letterhead() {
 const Replaced = ({ inv }: { inv: Invoice }) => (inv.status === 'replaced'
   ? <p className="ca-doc-void">REPLACED{inv.replacedBy ? ` BY ${inv.replacedBy}` : ''} · for reference only, not payable</p> : null);
 
-function partyTable(db: DB, o: Order, inv: Invoice, extra?: ReactNode) {
+function partyTable(db: DB, o: Order, doc: { number: ReactNode; date: string; label?: string }, extra?: ReactNode) {
   const s = orderShipper(db, o);
   const vessel = db.vessels.find((v) => v.id === o.vessel?.vesselId);
   const tax = shipperTax(db, o);
@@ -41,9 +41,9 @@ function partyTable(db: DB, o: Order, inv: Invoice, extra?: ReactNode) {
         {tax.strn ? <Row label="S.T.R.N." value={tax.strn} /> : null}
       </tbody></table>
       <table className="ca-doc-kv"><tbody>
-        <tr><th colSpan={2} className="ca-doc-kv__cap">Invoice</th></tr>
-        <Row label="Invoice No." value={<b>{inv.number}</b>} />
-        <Row label="Invoice Date" value={fmtDate(inv.issuedAt)} />
+        <tr><th colSpan={2} className="ca-doc-kv__cap">{doc.label || 'Invoice'}</th></tr>
+        <Row label={`${doc.label || 'Invoice'} No.`} value={<b>{doc.number}</b>} />
+        <Row label={`${doc.label || 'Invoice'} Date`} value={fmtDate(doc.date)} />
         <Row label="Order ID" value={o.orderId} />
         <Row label="GD / BL No." value={[o.gd?.gdNumber, o.gd?.blNumber].filter(Boolean).join(' · ')} />
         <Row label="Vessel / Voyage" value={vessel ? `${vessel.name} · ${o.vessel?.voyageNo}` : ''} />
@@ -54,42 +54,84 @@ function partyTable(db: DB, o: Order, inv: Invoice, extra?: ReactNode) {
   );
 }
 
-/** Sales invoice: one page, charge lines of the invoice's service(s), tax, total and total in words. */
+const SERVICE_TITLE = { ca: 'Clearance Agent Services', ff: 'Freight Forwarding Services' } as const;
+
+/** Charge lines of one service, with its service charges and subtotal. */
+function serviceRows(snap: Invoice['snapshot'], k: ServiceKey) {
+  const { lines, tax, exchangeRate } = snap;
+  const rows = lines.filter((l) => l.service === k && isMoney(l) && billTo(l) > 0).map((l) => ({
+    id: l.id, head: `${l.head}${l.additional ? ' (additional)' : ''}`, cur: l.currency, amount: billTo(l),
+    pkr: l.currency === 'USD' ? billTo(l) * (exchangeRate || 0) : billTo(l),
+  }));
+  const service = tax[k].serviceAmount || 0;
+  if (service > 0) rows.push({ id: `svc-${k}`, head: 'Service Charges', cur: 'PKR', amount: service, pkr: service });
+  const plugin = k === 'ff' ? lines.find((l) => l.currency === 'DAYS' && billTo(l) > 0) : undefined;
+  return { rows, plugin, totals: sectionTotals(lines, tax[k], k, exchangeRate) };
+}
+
+/** Sales invoice. Separate: one service in one table. Consolidated: Clearance Agent and Freight
+ *  Forwarding charges side by side, each with its own subtotal, then the combined totals. */
 export function salesInvoicePage(db: DB, o: Order, inv: Invoice): ReactNode {
-  const { lines, tax, exchangeRate, rateDate } = inv.snapshot;
-  const services = inv.kind === 'consolidated' ? (['ca', 'ff'] as const) : ([inv.kind] as const);
-  const rows = lines.filter((l) => services.includes(l.service as 'ca') && isMoney(l) && billTo(l) > 0);
-  const plugin = lines.find((l) => l.currency === 'DAYS' && services.includes('ff' as never) && billTo(l) > 0);
-  const totals = services.map((k) => sectionTotals(lines, tax[k], k, exchangeRate));
-  const subtotal = round2(totals.reduce((s, t) => s + t.subtotalPkr, 0));
-  const salesTax = round2(totals.reduce((s, t) => s + t.salesTax, 0));
-  const usdUsed = rows.some((l) => l.currency === 'USD');
+  const snap = inv.snapshot;
+  const services = (inv.kind === 'consolidated' ? ['ca', 'ff'] : [inv.kind]) as ServiceKey[];
+  const parts = services.map((k) => ({ k, ...serviceRows(snap, k) }));
+  const subtotal = round2(parts.reduce((s, p) => s + p.totals.subtotalPkr, 0));
+  const salesTax = round2(parts.reduce((s, p) => s + p.totals.salesTax, 0));
+  const usdUsed = parts.some((p) => p.rows.some((r) => r.cur === 'USD'));
+  const consolidated = inv.kind === 'consolidated';
+  const totalsFoot = (
+    <>
+      <tr><td colSpan={consolidated ? 1 : 3}>Subtotal</td><td className="is-num">{num(subtotal)}</td></tr>
+      <tr><td colSpan={consolidated ? 1 : 3}>Sales tax{salesTax > 0 ? ' (see the Sales Tax Invoice)' : ' — not applicable'}</td><td className="is-num">{num(salesTax)}</td></tr>
+      <tr className="is-total"><td colSpan={consolidated ? 1 : 3}>Total payable</td><td className="is-num">PKR {num(inv.amount)}</td></tr>
+    </>
+  );
   return (
     <>
       <Letterhead />
       <h2 className="ca-doc-title">SALES INVOICE</h2>
       <p className="ca-doc-subtitle">{INVOICE_LABEL[inv.kind]}</p>
       <Replaced inv={inv} />
-      {partyTable(db, o, inv, usdUsed ? <Row label="Exchange Rate" value={`USD 1 = PKR ${num(exchangeRate || 0)} (${fmtDate(rateDate)})`} /> : null)}
-      <table className="ca-doc-grid">
-        <thead><tr><th>#</th><th>Description</th><th className="is-num">Amount</th><th className="is-num">Amount (PKR)</th></tr></thead>
-        <tbody>
-          {rows.map((l, i) => (
-            <tr key={l.id}>
-              <td>{i + 1}</td>
-              <td>{l.head}{l.additional ? ' (additional)' : ''}</td>
-              <td className="is-num">{l.currency} {num(billTo(l))}</td>
-              <td className="is-num">{num(l.currency === 'USD' ? billTo(l) * (exchangeRate || 0) : billTo(l))}</td>
-            </tr>
-          ))}
-          {plugin ? <tr><td /><td>Plugin days: {billTo(plugin)}</td><td /><td /></tr> : null}
-        </tbody>
-        <tfoot>
-          <tr><td colSpan={3}>Subtotal</td><td className="is-num">{num(subtotal)}</td></tr>
-          <tr><td colSpan={3}>Sales tax{salesTax > 0 ? ' (see Sales Tax Invoice of the same number)' : ' — not applicable'}</td><td className="is-num">{num(salesTax)}</td></tr>
-          <tr className="is-total"><td colSpan={3}>Total payable</td><td className="is-num">PKR {num(inv.amount)}</td></tr>
-        </tfoot>
-      </table>
+      {partyTable(db, o, { number: inv.number, date: inv.issuedAt }, usdUsed ? <Row label="Exchange Rate" value={`USD 1 = PKR ${num(snap.exchangeRate || 0)} (${fmtDate(snap.rateDate)})`} /> : null)}
+      {consolidated ? (
+        <>
+          <div className="ca-doc-side">
+            {parts.map((p) => (
+              <table key={p.k} className="ca-doc-grid ca-doc-grid--side">
+                <thead>
+                  <tr><th colSpan={3} className="ca-doc-grid__cap">{SERVICE_TITLE[p.k]}</th></tr>
+                  <tr><th>#</th><th>Description</th><th className="is-num">PKR</th></tr>
+                </thead>
+                <tbody>
+                  {p.rows.map((r, i) => (
+                    <tr key={r.id}><td>{i + 1}</td><td>{r.head}{r.cur === 'USD' ? <span className="ca-doc-fx"> (USD {num(r.amount)})</span> : null}</td><td className="is-num">{num(r.pkr)}</td></tr>
+                  ))}
+                  {p.plugin ? <tr><td /><td>Plugin days: {billTo(p.plugin)}</td><td /></tr> : null}
+                  {!p.rows.length ? <tr><td /><td className="ca-doc-muted">No charges</td><td /></tr> : null}
+                </tbody>
+                <tfoot><tr><td colSpan={2}>Subtotal</td><td className="is-num">{num(p.totals.subtotalPkr)}</td></tr></tfoot>
+              </table>
+            ))}
+          </div>
+          <table className="ca-doc-grid ca-doc-grid--sum">
+            <tbody>
+              {parts.map((p) => <tr key={p.k}><td>{SERVICE_TITLE[p.k]}</td><td className="is-num">{num(p.totals.subtotalPkr)}</td></tr>)}
+            </tbody>
+            <tfoot>{totalsFoot}</tfoot>
+          </table>
+        </>
+      ) : (
+        <table className="ca-doc-grid">
+          <thead><tr><th>#</th><th>Description</th><th className="is-num">Amount</th><th className="is-num">Amount (PKR)</th></tr></thead>
+          <tbody>
+            {parts[0].rows.map((r, i) => (
+              <tr key={r.id}><td>{i + 1}</td><td>{r.head}</td><td className="is-num">{r.cur} {num(r.amount)}</td><td className="is-num">{num(r.pkr)}</td></tr>
+            ))}
+            {parts[0].plugin ? <tr><td /><td>Plugin days: {billTo(parts[0].plugin)}</td><td /><td /></tr> : null}
+          </tbody>
+          <tfoot>{totalsFoot}</tfoot>
+        </table>
+      )}
       <p className="ca-doc-words"><b>Amount in words:</b> {amountInWords(inv.amount)}</p>
       <p className="ca-doc-small">Please quote the invoice number with your payment. Cheques payable to {CA_COMPANY.name}.</p>
       <div className="ca-doc-sign ca-doc-sign--right">
@@ -99,11 +141,20 @@ export function salesInvoicePage(db: DB, o: Order, inv: Invoice): ReactNode {
   );
 }
 
-/** Sales tax invoice: same number as the sales invoice; rate = tax ÷ service amount. */
-export function taxInvoicePage(db: DB, o: Order, inv: Invoice): ReactNode {
-  const { tax } = inv.snapshot;
-  const services = inv.kind === 'consolidated' ? (['ca', 'ff'] as const) : ([inv.kind] as const);
-  const rows = services.filter((k) => (tax[k].salesTax || 0) > 0).map((k) => ({ k, service: tax[k].serviceAmount || 0, tax: tax[k].salesTax || 0 }));
+/** The order's tax figures as last submitted: the same whether the sales invoices are separate or consolidated. */
+export function orderTax(b: Billing) {
+  const current = b.invoices.filter((i) => i.status === 'current');
+  const tax = current[0]?.snapshot.tax || b.tax;
+  const rows = (['ca', 'ff'] as ServiceKey[]).filter((k) => (tax[k].salesTax || 0) > 0).map((k) => ({ k, service: tax[k].serviceAmount || 0, tax: tax[k].salesTax || 0 }));
+  const issued = b.submittedAt || current.map((i) => i.issuedAt).sort()[0] || b.updatedAt;
+  return { rows, current, issued, total: round2(rows.reduce((s, r) => s + r.tax, 0)) };
+}
+export const taxInvoiceNumber = (o: Order) => `STI-${o.orderId.replace(/^OD-/, '')}`;
+
+/** Sales tax invoice: one per order, covering every taxed service. It doesn't change with the
+ *  invoice arrangement; it lists the current sales invoice number(s) for reference. */
+export function taxInvoicePage(db: DB, o: Order, b: Billing): ReactNode {
+  const { rows, current, issued } = orderTax(b);
   const sTotal = rows.reduce((s, r) => s + r.service, 0);
   const tTotal = rows.reduce((s, r) => s + r.tax, 0);
   return (
@@ -111,8 +162,7 @@ export function taxInvoicePage(db: DB, o: Order, inv: Invoice): ReactNode {
       <Letterhead />
       <h2 className="ca-doc-title">SALES TAX INVOICE</h2>
       <p className="ca-doc-subtitle">Under the Sindh Sales Tax on Services Act, 2011</p>
-      <Replaced inv={inv} />
-      {partyTable(db, o, inv)}
+      {partyTable(db, o, { number: taxInvoiceNumber(o), date: issued, label: 'Tax Invoice' }, <Row label="Sales Invoice No(s)." value={current.map((i) => i.number).join(', ')} />)}
       <table className="ca-doc-grid">
         <thead><tr><th>#</th><th>Description of service</th><th className="is-num">Value excl. tax</th><th className="is-num">Rate</th><th className="is-num">Sales tax</th><th className="is-num">Value incl. tax</th></tr></thead>
         <tbody>
@@ -139,13 +189,14 @@ export function taxInvoicePage(db: DB, o: Order, inv: Invoice): ReactNode {
   );
 }
 
-export function InvoicePdf({ db, order, invoice, tax, onClose }: { db: DB; order: Order; invoice: Invoice; tax?: boolean; onClose: () => void }) {
+export function InvoicePdf({ db, order, invoice, billing, tax, onClose }: { db: DB; order: Order; invoice: Invoice; billing: Billing; tax?: boolean; onClose: () => void }) {
+  const no = tax ? taxInvoiceNumber(order) : invoice.number;
   return (
     <PrintablePdf
-      fileName={`${tax ? 'SALES_TAX_INVOICE' : 'SALES_INVOICE'}-${invoice.number}.pdf`}
-      title={`${tax ? 'Tax Invoice' : 'Sales Invoice'} · ${invoice.number}${invoice.status === 'replaced' ? ' (replaced)' : ''}`}
-      generating={{ title: tax ? 'Generating tax invoice…' : 'Generating sales invoice…', text: `${invoice.number} · ${order.orderId}` }}
-      pages={[tax ? taxInvoicePage(db, order, invoice) : salesInvoicePage(db, order, invoice)]}
+      fileName={`${tax ? 'SALES_TAX_INVOICE' : 'SALES_INVOICE'}-${no}.pdf`}
+      title={tax ? `Tax Invoice · ${no}` : `Sales Invoice · ${no}${invoice.status === 'replaced' ? ' (replaced)' : ''}`}
+      generating={{ title: tax ? 'Generating tax invoice…' : 'Generating sales invoice…', text: `${no} · ${order.orderId}` }}
+      pages={[tax ? taxInvoicePage(db, order, billing) : salesInvoicePage(db, order, invoice)]}
       onClose={onClose}
       delay={600}
     />
