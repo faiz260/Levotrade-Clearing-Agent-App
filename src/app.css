@@ -218,3 +218,10 @@ b, strong { font-weight: 600; }
 .ca-totals-bar .lt-totals__row.is-strong { padding: 0; border: 0; }
 /* Icon + chevron menu button (Documents in the order listing) */
 .lt-button--icon-only[aria-haspopup] { width: auto; min-width: 48px; padding: 0 var(--space-2); gap: 2px; }
+
+/* 1 Dec 2026 review */
+.ca-name-cell { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.ca-field--check { padding-top: 28px; }
+.ca-field--check .lt-checkbox-field { min-height: 36px; display: flex; align-items: center; }
+/* Associated (LC) shipper initials, Google-style */
+.ca-initials { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 28px; padding: 0 var(--space-2); border-radius: 14px; background: var(--primary-tint); color: var(--primary); font: 600 12px/1 var(--font-sans); letter-spacing: .5px; }

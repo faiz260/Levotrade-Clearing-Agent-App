@@ -64,7 +64,7 @@ function UserList() {
   const actions = (r: Row): RowAction[] => [
     { id: 'view', label: 'View', icon: 'visibility' },
     { id: 'edit', label: 'Edit', icon: 'edit' },
-    ...(r.status === 'pending' ? [{ id: 'resend', label: 'Resend setup link', icon: 'mail' }] : []),
+    ...(r.status === 'pending' ? [{ id: 'resend', label: 'Resend Setup Link', icon: 'mail' }] : []),
     { id: 'sep', label: '', separator: true },
     isSelf(r.rec)
       ? { id: 'toggle', label: 'Deactivate', icon: 'block', disabled: true, disabledReason: 'You can’t deactivate your own account' }
@@ -79,7 +79,7 @@ function UserList() {
   const tabs = [
     { id: 'all', label: 'All', count: rows.length },
     { id: 'active', label: 'Active', count: rows.filter((r) => r.status === 'active').length, filter: (r: Row) => r.status === 'active' },
-    { id: 'pending', label: 'Pending setup', count: rows.filter((r) => r.status === 'pending').length, filter: (r: Row) => r.status === 'pending' },
+    { id: 'pending', label: 'Pending Setup', count: rows.filter((r) => r.status === 'pending').length, filter: (r: Row) => r.status === 'pending' },
     { id: 'inactive', label: 'Inactive', count: rows.filter((r) => r.status === 'inactive').length, filter: (r: Row) => r.status === 'inactive' },
   ];
   return (
@@ -99,16 +99,16 @@ function UserList() {
           tabs,
           searchPlaceholder: 'Search name, email or employee ID',
           filters: [
-            { id: 'roleId', label: 'System role', options: db.roles.map((r) => ({ value: r.id, label: r.name })) },
-            { id: 'joining', label: 'Joining date', type: 'daterange', icon: 'calendar' },
+            { id: 'roleId', label: 'System Role', options: db.roles.map((r) => ({ value: r.id, label: r.name })) },
+            { id: 'joining', label: 'Joining Date', type: 'daterange', icon: 'calendar' },
           ],
           columns: [
-            { id: 'name', label: 'Full name', type: 'link', priority: 'high', sticky: 'start', minWidth: 200, locked: true, href: (r: Row) => `${P.users}/${r.id}` },
-            { id: 'email', label: 'Email address', priority: 'high', minWidth: 220 },
-            { id: 'designation', label: 'Official designation', priority: 'medium' },
-            { id: 'role', label: 'System role', priority: 'high', render: (r: Row) => <L.Tag label={r.role} variant="outline" color="purple" /> },
+            { id: 'name', label: 'Full Name', type: 'link', priority: 'high', sticky: 'start', minWidth: 200, locked: true, href: (r: Row) => `${P.users}/${r.id}` },
+            { id: 'email', label: 'Email Address', priority: 'high', minWidth: 220 },
+            { id: 'designation', label: 'Official Designation', priority: 'medium' },
+            { id: 'role', label: 'System Role', priority: 'high', render: (r: Row) => <L.Tag label={r.role} variant="outline" color="purple" /> },
             { id: 'employeeId', label: 'Employee ID', priority: 'low' },
-            { id: 'status', label: 'Account status', priority: 'high', sticky: 'end', width: 190, locked: true, render: (r: Row) => (
+            { id: 'status', label: 'Account Status', priority: 'high', sticky: 'end', width: 190, locked: true, render: (r: Row) => (
               <div className="lt-cell-status"><L.StatusBadge {...badge(r.status)} /><L.RowActionsButton actions={actions(r)} onAction={(a: string) => onAction(r, a)} /></div>
             ) },
           ],
@@ -122,7 +122,7 @@ function UserList() {
 
 /* ================= Add / Edit ================= */
 type UForm = { fullName: string; email: string; phone: string; designation: string; cnic: string; roleId: string; joiningDate: string; employeeId: string; premises: string; status: string; signature: (StoredFile & { status?: string }) | null };
-const LABELS = { fullName: 'Full name', email: 'Email address', phone: 'Phone number', designation: 'Official designation', cnic: 'CNIC (National ID)', roleId: 'System role', joiningDate: 'Joining date', employeeId: 'Employee ID', premises: 'Assigned premises', signature: 'Authorized signature' };
+const LABELS = { fullName: 'Full Name', email: 'Email Address', phone: 'Phone Number', designation: 'Official Designation', cnic: 'CNIC (National ID)', roleId: 'System Role', joiningDate: 'Joining Date', employeeId: 'Employee ID', premises: 'Assigned Premises', signature: 'Authorized Signature' };
 
 function UserForm() {
   const { id } = useParams();
@@ -141,8 +141,6 @@ function UserForm() {
       designation: req(v.designation, 'Enter the official designation'),
       cnic: req(v.cnic, 'Enter the CNIC') || cnicErr(v.cnic),
       roleId: req(v.roleId, 'Select one role'),
-      joiningDate: req(v.joiningDate, 'Select the joining date'),
-      employeeId: req(v.employeeId, 'Enter the employee ID'),
     }),
   );
   if (id && !ex) return <NotFound module={TITLE} href={P.users} />;
@@ -184,38 +182,38 @@ function UserForm() {
   const title = ex ? 'Edit User' : 'Add User';
   return (
     <FormPage title={title} crumbs={crumbs(ex ? [{ label: ex.fullName, href: `${P.users}/${ex.id}` }, { label: 'Edit' }] : [{ label: title }])} backTo={ex ? `${P.users}/${ex.id}` : P.users} dirty={form.dirty} saving={saving} onSave={save}>
-      <L.FormSection icon="person" title="Employee details">
+      <L.FormSection icon="person" title="Employee Details">
         <Grid>
-          <F form={form} name="fullName" label="Full name" required><L.TextInput placeholder="As on CNIC" /></F>
-          <F form={form} name="email" label="Email address" required hint={ex ? undefined : 'The password setup link is sent here'}><L.TextInput type="email" placeholder="name@oceangate.pk" /></F>
-          <F form={form} name="phone" label="Phone number" required><PkPhone placeholder="+92 300 1234567" /></F>
+          <F form={form} name="fullName" label="Full Name" required><L.TextInput placeholder="As on CNIC" /></F>
+          <F form={form} name="email" label="Email Address" required hint={ex ? undefined : 'The password setup link is sent here'}><L.TextInput type="email" placeholder="name@oceangate.pk" /></F>
+          <F form={form} name="phone" label="Phone Number" required><PkPhone placeholder="+92 300 1234567" /></F>
         </Grid>
         <Grid>
-          <F form={form} name="designation" label="Official designation" required><L.TextInput placeholder="e.g. Booking Officer" /></F>
+          <F form={form} name="designation" label="Official Designation" required><L.TextInput placeholder="e.g. Booking Officer" /></F>
           <F form={form} name="cnic" label="CNIC (National ID)" required><CnicInput /></F>
-          <F form={form} name="employeeId" label="Employee ID" required><L.TextInput placeholder="e.g. OG-042" /></F>
+          <F form={form} name="employeeId" label="Employee ID" qualifier="(optional)"><L.TextInput placeholder="e.g. OG-042" /></F>
         </Grid>
         <Grid>
-          <F form={form} name="joiningDate" label="Joining date" required><L.DatePicker placeholder="DD Mmm YYYY" /></F>
-          <F form={form} name="premises" label="Assigned premises"><L.SelectInput options={OFFICES} placeholder="Select premises or office" /></F>
+          <F form={form} name="joiningDate" label="Joining Date" qualifier="(optional)"><L.DatePicker placeholder="DD Mmm YYYY" /></F>
+          <F form={form} name="premises" label="Assigned Premises"><L.SelectInput options={OFFICES} placeholder="Select premises or office" /></F>
           <div className="ca-field">
-            {self ? <L.Field label="Account status" hint="You can’t deactivate your own account"><L.RadioGroup direction="row" value="active" disabled options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} ariaLabel="Account status" /></L.Field>
-              : <L.StatusField label="Account status" value={form.values.status} onChange={form.set('status')} />}
+            {self ? <L.Field label="Account Status" hint="You can’t deactivate your own account"><L.RadioGroup direction="row" value="active" disabled options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} ariaLabel="Account status" /></L.Field>
+              : <L.StatusField label="Account Status" value={form.values.status} onChange={form.set('status')} />}
           </div>
         </Grid>
       </L.FormSection>
       <L.FormSection icon="key" title="Access">
         <Grid>
-          {self ? <ReadOnlyF label="System role" value={role?.name || ''} hint="Your own role can’t be changed" />
-            : <F form={form} name="roleId" label="System role" required hint="One role per user"><L.SelectInput options={db.roles.map((r) => ({ value: r.id, label: r.name }))} placeholder="Select role" /></F>}
+          {self ? <ReadOnlyF label="System Role" value={role?.name || ''} hint="Your own role can’t be changed" />
+            : <F form={form} name="roleId" label="System Role" required hint="One role per user"><L.SelectInput options={db.roles.map((r) => ({ value: r.id, label: r.name }))} placeholder="Select role" /></F>}
           <Spacer /><Spacer />
         </Grid>
         {role ? <PermissionMatrix value={role.permissions} readOnly /> : null}
       </L.FormSection>
-      <L.FormSection icon="attachment" title="Authorized signature">
+      <L.FormSection icon="attachment" title="Authorized Signature">
         <Grid>
           <div className="ca-field">
-            <L.Field label="Authorized signature file" hint="Optional · PNG or JPG">
+            <L.Field label="Authorized Signature File" hint="Optional · PNG or JPG">
               {form.values.signature
                 ? <L.FileList files={[{ ...form.values.signature, status: 'done' }]} columns={1} onRemove={() => form.set('signature')(null)} />
                 : <L.UploadField accept="image/*" onFile={(f: { name: string; size: number }) => form.set('signature')(f)} />}
@@ -258,22 +256,22 @@ function UserPage() {
       actions={actions}
       tabs={[
         {
-          id: 'details', label: 'User details',
+          id: 'details', label: 'User Details',
           content: <DetailsGrid items={[
-            { label: 'Full name', value: u.fullName },
-            { label: 'Email address', value: u.email },
-            { label: 'Phone number', value: fmtPhone(u.phone) },
-            { label: 'Official designation', value: u.designation },
+            { label: 'Full Name', value: u.fullName },
+            { label: 'Email Address', value: u.email },
+            { label: 'Phone Number', value: fmtPhone(u.phone) },
+            { label: 'Official Designation', value: u.designation },
             { label: 'CNIC (National ID)', value: u.cnic },
             { label: 'Employee ID', value: u.employeeId },
-            { label: 'Joining date', value: fmtDate(u.joiningDate) },
-            { label: 'Assigned premises', value: u.premises },
-            { label: 'System role', value: role ? <a className="ca-link" href={`${P.roles}/${role.id}`}>{role.name}</a> : '' },
-            { label: 'Account status', value: <L.StatusBadge {...badge(u.status)} /> },
-            { label: 'Password setup link', value: u.status === 'pending' && link
+            { label: 'Joining Date', value: fmtDate(u.joiningDate) },
+            { label: 'Assigned Premises', value: u.premises },
+            { label: 'System Role', value: role ? <a className="ca-link" href={`${P.roles}/${role.id}`}>{role.name}</a> : '' },
+            { label: 'Account Status', value: <L.StatusBadge {...badge(u.status)} /> },
+            { label: 'Password Setup Link', value: u.status === 'pending' && link
               ? <span className="ca-setup-link">Sent {fmtDateTime(u.setupSentAt)}<button type="button" className="ca-link" onClick={() => window.open(link, '_blank')}>Open as {u.fullName.split(' ')[0]} (demo)</button></span>
               : u.password ? 'Password set' : '' },
-            { label: 'Authorized signature', value: u.signature?.name },
+            { label: 'Authorized Signature', value: u.signature?.name },
             ...auditItems(u),
           ]} />,
         },

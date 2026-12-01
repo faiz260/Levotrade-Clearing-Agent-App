@@ -43,7 +43,7 @@ function partyTable(db: DB, o: Order, inv: Invoice, extra?: ReactNode) {
       <table className="ca-doc-kv"><tbody>
         <tr><th colSpan={2} className="ca-doc-kv__cap">Invoice</th></tr>
         <Row label="Invoice No." value={<b>{inv.number}</b>} />
-        <Row label="Invoice date" value={fmtDate(inv.issuedAt)} />
+        <Row label="Invoice Date" value={fmtDate(inv.issuedAt)} />
         <Row label="Order ID" value={o.orderId} />
         <Row label="GD / BL No." value={[o.gd?.gdNumber, o.gd?.blNumber].filter(Boolean).join(' · ')} />
         <Row label="Vessel / Voyage" value={vessel ? `${vessel.name} · ${o.vessel?.voyageNo}` : ''} />
@@ -70,7 +70,7 @@ export function salesInvoicePage(db: DB, o: Order, inv: Invoice): ReactNode {
       <h2 className="ca-doc-title">SALES INVOICE</h2>
       <p className="ca-doc-subtitle">{INVOICE_LABEL[inv.kind]}</p>
       <Replaced inv={inv} />
-      {partyTable(db, o, inv, usdUsed ? <Row label="Exchange rate" value={`USD 1 = PKR ${num(exchangeRate || 0)} (${fmtDate(rateDate)})`} /> : null)}
+      {partyTable(db, o, inv, usdUsed ? <Row label="Exchange Rate" value={`USD 1 = PKR ${num(exchangeRate || 0)} (${fmtDate(rateDate)})`} /> : null)}
       <table className="ca-doc-grid">
         <thead><tr><th>#</th><th>Description</th><th className="is-num">Amount</th><th className="is-num">Amount (PKR)</th></tr></thead>
         <tbody>
@@ -176,14 +176,14 @@ export function masterInvoicePage(db: DB, kind: 'LC' | 'NLC', id: string, at = n
           <tr><th colSpan={2} className="ca-doc-kv__cap">Bill to</th></tr>
           <Row label="Shipper" value={name} />
           <Row label="Address" value={address} />
-          <Row label="Shipper type" value={kind === 'LC' ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)'} />
+          <Row label="Shipper Type" value={kind === 'LC' ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)'} />
         </tbody></table>
         <table className="ca-doc-kv"><tbody>
           <tr><th colSpan={2} className="ca-doc-kv__cap">Statement</th></tr>
           <Row label="Reference" value={<b>{ref}</b>} />
-          <Row label="Statement date" value={fmtDate(at.toISOString())} />
-          <Row label="Orders outstanding" value={String(rows.length)} />
-          {bal.advance > 0 ? <Row label="Advance held" value={money(bal.advance)} /> : null}
+          <Row label="Statement Date" value={fmtDate(at.toISOString())} />
+          <Row label="Orders Outstanding" value={String(rows.length)} />
+          {bal.advance > 0 ? <Row label="Advance Held" value={money(bal.advance)} /> : null}
         </tbody></table>
       </div>
       <table className="ca-doc-grid">

@@ -185,8 +185,8 @@ export function DetailsGrid({ items, columns = 4 }: { items: { label: string; va
 export function auditItems(r: { createdBy: string; createdAt: string; updatedBy: string; updatedAt: string }) {
   return [
     { label: 'Added by', value: r.createdBy },
-    { label: 'Added on', value: fmtDateTime(r.createdAt) },
-    { label: 'Last updated', value: `${fmtDateTime(r.updatedAt)} by ${r.updatedBy}` },
+    { label: 'Added On', value: fmtDateTime(r.createdAt) },
+    { label: 'Last Updated', value: `${fmtDateTime(r.updatedAt)} by ${r.updatedBy}` },
   ];
 }
 

@@ -111,11 +111,11 @@ function RoleList() {
         tabs: [{ id: 'all', label: 'All', count: rows.length }],
         searchPlaceholder: 'Search role name',
         columns: [
-          { id: 'name', label: 'Role name', type: 'link', priority: 'high', sticky: 'start', minWidth: 200, locked: true, href: (r: Row) => `${P.roles}/${r.id}` },
+          { id: 'name', label: 'Role Name', type: 'link', priority: 'high', sticky: 'start', minWidth: 200, locked: true, href: (r: Row) => `${P.roles}/${r.id}` },
           { id: 'description', label: 'Description', priority: 'medium', minWidth: 280 },
-          { id: 'modules', label: 'Modules with access', type: 'number', align: 'right', priority: 'medium' },
+          { id: 'modules', label: 'Modules with Access', type: 'number', align: 'right', priority: 'medium' },
           { id: 'users', label: 'Users', type: 'number', align: 'right', priority: 'high' },
-          { id: 'updated', label: 'Last updated', priority: 'low' },
+          { id: 'updated', label: 'Last Updated', priority: 'low' },
           {
             id: 'actions', label: '', sticky: 'end', width: 64, locked: true,
             render: (r: Row) => (
@@ -184,9 +184,9 @@ function RoleForm() {
   const granted = ASSIGNED_MODULES.filter((m) => (form.values.permissions[m.id] || []).length).length;
   return (
     <FormPage title={title} crumbs={crumbs(ex ? [{ label: ex.name, href: `${P.roles}/${ex.id}` }, { label: 'Edit' }] : [{ label: title }])} backTo={ex ? `${P.roles}/${ex.id}` : P.roles} dirty={form.dirty} saving={saving} onSave={save}>
-      <L.FormSection icon="assignment" title="Role details">
+      <L.FormSection icon="assignment" title="Role Details">
         <Grid>
-          <F form={form} name="name" label="Role name" required><L.TextInput placeholder="e.g. Booking Officer" /></F>
+          <F form={form} name="name" label="Role Name" required><L.TextInput placeholder="e.g. Booking Officer" /></F>
           <F form={form} name="description" label="Description" span={2}><L.TextInput placeholder="What this role is for" /></F>
         </Grid>
       </L.FormSection>
@@ -236,11 +236,11 @@ function RolePage() {
       ]}
       tabs={[
         {
-          id: 'details', label: 'Role details',
+          id: 'details', label: 'Role Details',
           content: <DetailsGrid items={[
-            { label: 'Role name', value: r.name },
+            { label: 'Role Name', value: r.name },
             { label: 'Description', value: r.description, span: 2 },
-            { label: 'Modules with access', value: `${countModules(r)} of ${ASSIGNED_MODULES.length}` },
+            { label: 'Modules with Access', value: `${countModules(r)} of ${ASSIGNED_MODULES.length}` },
             { label: 'Users', value: String(users.length) },
             { label: 'Type', value: r.system ? 'System role' : 'Custom role' },
             ...auditItems(r),
@@ -253,10 +253,10 @@ function RolePage() {
             <L.DataTableCard selectable={false} pageSize={10} rows={urows} searchPlaceholder="Search users"
               tabs={[{ id: 'all', label: 'All', count: urows.length }]}
               columns={[
-                { id: 'name', label: 'Full name', type: 'link', priority: 'high', href: (u: U) => `${P.users}/${u.id}` },
-                { id: 'email', label: 'Email address', priority: 'high' },
-                { id: 'designation', label: 'Official designation', priority: 'medium' },
-                { id: 'status', label: 'Account status', render: (u: U) => <L.StatusBadge status={u.status} label={u.status === 'pending' ? 'Pending setup' : undefined} /> },
+                { id: 'name', label: 'Full Name', type: 'link', priority: 'high', href: (u: U) => `${P.users}/${u.id}` },
+                { id: 'email', label: 'Email Address', priority: 'high' },
+                { id: 'designation', label: 'Official Designation', priority: 'medium' },
+                { id: 'status', label: 'Account Status', render: (u: U) => <L.StatusBadge status={u.status} label={u.status === 'pending' ? 'Pending setup' : undefined} /> },
               ]}
               empty={<L.EmptyState icon="group" title="No users with this role" description="Assign this role when you add or edit a user." action={{ label: 'Add User', icon: 'person_add', onClick: () => nav(`${P.users}/new`) }} />}
             />

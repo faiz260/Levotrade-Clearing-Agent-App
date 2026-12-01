@@ -64,13 +64,13 @@ function YardList() {
           searchPlaceholder: 'Search yard, code or address',
           filters: [{ id: 'city', label: 'City', options: cities.map((c) => ({ value: c, label: c })) }],
           columns: [
-            { id: 'title', label: 'Yard title', type: 'link', priority: 'high', sticky: 'start', minWidth: 220, locked: true, href: (r: Row) => `${P.pickup}/${r.id}` },
+            { id: 'title', label: 'Yard Title', type: 'link', priority: 'high', sticky: 'start', minWidth: 220, locked: true, href: (r: Row) => `${P.pickup}/${r.id}` },
             { id: 'yardId', label: 'Yard ID', priority: 'high' },
-            { id: 'code', label: 'Yard code', priority: 'medium', render: (r: Row) => <L.Tag label={r.code} variant="gray" /> },
+            { id: 'code', label: 'Yard Code', priority: 'medium', render: (r: Row) => <L.Tag label={r.code} variant="gray" /> },
             { id: 'city', label: 'City', priority: 'high' },
-            { id: 'address', label: 'Complete address', priority: 'low', minWidth: 240 },
-            { id: 'focal', label: 'Focal person', priority: 'medium' },
-            { id: 'contact', label: 'Contact number', priority: 'low' },
+            { id: 'address', label: 'Complete Address', priority: 'low', minWidth: 240 },
+            { id: 'focal', label: 'Focal Person', priority: 'medium' },
+            { id: 'contact', label: 'Contact Number', priority: 'low' },
             { id: 'status', label: 'Status', priority: 'high', sticky: 'end', width: 160, locked: true, render: statusCell<Row>((r) => ({ status: r.status }), actions, onAction) },
           ],
         }}
@@ -82,7 +82,7 @@ function YardList() {
 }
 
 type YForm = { title: string; code: string; city: string; address: string; focalPerson: string; contact: string; status: string; remarks: string };
-const LABELS = { title: 'Yard title', city: 'City', address: 'Complete address', focalPerson: 'Focal person name', contact: 'Contact number', status: 'Status', remarks: 'Remarks' };
+const LABELS = { title: 'Yard Title', city: 'City', address: 'Complete Address', focalPerson: 'Focal Person Name', contact: 'Contact Number', status: 'Status', remarks: 'Remarks' };
 
 function YardForm() {
   const { id } = useParams();
@@ -133,27 +133,27 @@ function YardForm() {
   const title = ex ? 'Edit Yard' : 'Add Yard';
   return (
     <FormPage title={title} crumbs={crumbs(ex ? [{ label: ex.title, href: `${P.pickup}/${ex.id}` }, { label: 'Edit' }] : [{ label: title }])} backTo={ex ? `${P.pickup}/${ex.id}` : P.pickup} dirty={form.dirty} saving={saving} onSave={save}>
-      <L.FormSection icon="location" title="Yard details">
+      <L.FormSection icon="location" title="Yard Details">
         <Grid>
           {ex ? <ReadOnlyF label="Yard ID" value={ex.yardId} /> : null}
-          <F form={form} name="title" label="Yard title" required><L.TextInput placeholder="e.g. KICT Empty Container Yard" /></F>
-          {ex ? <ReadOnlyF label="Yard unique code" value={ex.code} hint="Can’t be changed after saving" />
-            : <F form={form} name="code" label="Yard unique code" required hint="Letters or digits; can’t be changed later"><CodeText /></F>}
+          <F form={form} name="title" label="Yard Title" required><L.TextInput placeholder="e.g. KICT Empty Container Yard" /></F>
+          {ex ? <ReadOnlyF label="Yard Unique Code" value={ex.code} hint="Can’t be changed after saving" />
+            : <F form={form} name="code" label="Yard Unique Code" required hint="Letters or digits; can’t be changed later"><CodeText /></F>}
           {ex ? null : <F form={form} name="city" label="City" required><L.SelectInput placeholder="Select city" options={PK_CITIES} /></F>}
         </Grid>
         <Grid>
           <div className="ca-field"><L.Field label="Country" required hint="Filled automatically"><L.TextInput value="Pakistan" disabled /></L.Field></div>
           {ex ? <F form={form} name="city" label="City" required><L.SelectInput placeholder="Select city" options={PK_CITIES} /></F> : null}
-          <F form={form} name="address" label="Complete address" required span={ex ? 1 : 2}><L.TextInput placeholder="Street, area, city" /></F>
+          <F form={form} name="address" label="Complete Address" required span={ex ? 1 : 2}><L.TextInput placeholder="Street, area, city" /></F>
         </Grid>
         <Grid>
-          <F form={form} name="focalPerson" label="Focal person name" required><L.TextInput placeholder="Contact at the yard" /></F>
-          <F form={form} name="contact" label="Contact number" required><PkPhone placeholder="+92 300 1234567" /></F>
+          <F form={form} name="focalPerson" label="Focal Person Name" required><L.TextInput placeholder="Contact at the yard" /></F>
+          <F form={form} name="contact" label="Contact Number" required><PkPhone placeholder="+92 300 1234567" /></F>
           <StatusF form={form} />
         </Grid>
         <Grid>
-          <F form={form} name="remarks" label="Remarks" span={2}><L.TextArea placeholder="Free notes, e.g. gate instructions" rows={3} /></F>
-          <Spacer />
+          <F form={form} name="remarks" label="Remarks"><L.TextInput placeholder="Free notes, e.g. gate instructions" /></F>
+          <Spacer /><Spacer />
         </Grid>
       </L.FormSection>
     </FormPage>
@@ -180,16 +180,16 @@ function YardPage() {
       status={{ status: y.status }}
       actions={recordActions({ active: y.status === 'active', onToggle: () => t.ask(y), onActivity: () => nav(`${P.pickup}/${y.id}/activity`), onEdit: () => nav(`${P.pickup}/${y.id}/edit`) })}
       tabs={[{
-        id: 'details', label: 'Yard details',
+        id: 'details', label: 'Yard Details',
         content: <DetailsGrid items={[
           { label: 'Yard ID', value: <L.CopyText value={y.yardId} /> },
-          { label: 'Yard title', value: y.title },
-          { label: 'Yard unique code', value: <L.Tag label={y.code} variant="gray" /> },
+          { label: 'Yard Title', value: y.title },
+          { label: 'Yard Unique Code', value: <L.Tag label={y.code} variant="gray" /> },
           { label: 'Country', value: 'Pakistan', flag: 'pk' },
           { label: 'City', value: y.city },
-          { label: 'Complete address', value: y.address },
-          { label: 'Focal person name', value: y.focalPerson },
-          { label: 'Contact number', value: fmtPhone(y.contact) },
+          { label: 'Complete Address', value: y.address },
+          { label: 'Focal Person Name', value: y.focalPerson },
+          { label: 'Contact Number', value: fmtPhone(y.contact) },
           { label: 'Status', value: <L.StatusBadge status={y.status} /> },
           { label: 'Remarks', value: y.remarks, span: 3 },
           ...auditItems(y),

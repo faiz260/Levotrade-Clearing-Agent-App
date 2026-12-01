@@ -47,41 +47,41 @@ export function OrderPage() {
 
   const tabs = [
     {
-      id: 'details', label: 'Order details',
+      id: 'details', label: 'Order Details',
       content: <DetailsGrid items={[
         { label: 'Order ID', value: <L.CopyText value={o.orderId} /> },
         { label: 'Shipper', value: <a className="ca-link" href={listHref}>{shipper?.name}</a> },
-        { label: 'Shipper type', value: lc ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)' },
-        { label: 'Service type', value: o.serviceTypes.join(', ') },
-        { label: 'Commodity type', value: o.commodityCategory },
+        { label: 'Shipper Type', value: lc ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)' },
+        { label: 'Service Type', value: o.serviceTypes.join(', ') },
+        { label: 'Commodity Type', value: o.commodityCategory },
         ...(lc ? [] : [{ label: 'Commodities', value: o.commodityIds.map((c) => db.commodities.find((x) => x.id === c)?.name).filter(Boolean).join(', ') }]),
         { label: 'Packaging', value: `${o.packaging} · ${o.packagingType}` },
-        { label: 'No. of containers', value: String(o.containerCount) },
+        { label: 'No. of Containers', value: String(o.containerCount) },
         { label: 'Destination', value: `${o.destinationPort}, ${o.destinationCountry}`, flag: countryCode(o.destinationCountry) },
-        { label: 'Order date', value: fmtDate(o.orderDate) },
-        { label: 'Order status', value: <L.StatusBadge {...stageBadge(stage)} /> },
+        { label: 'Order Date', value: fmtDate(o.orderDate) },
+        { label: 'Order Status', value: <L.StatusBadge {...stageBadge(stage)} /> },
         { label: 'Status', value: <L.StatusBadge status={o.status} /> },
         { label: 'Notes', value: o.notes, span: 3 },
         ...auditItems(o),
       ]} />,
     },
     {
-      id: 'booking', label: 'Booking info', count: o.containers.length, actions: stepAction('booking'),
+      id: 'booking', label: 'Booking Info', count: o.containers.length, actions: stepAction('booking'),
       content: (
         <>
           {o.booking ? <DetailsGrid items={[
             { label: 'Booking No.', value: o.booking.bookingNo },
-            { label: 'Shipping line', value: line?.name },
-            { label: 'Booking date', value: fmtDate(o.booking.bookingDate) },
-            { label: 'Booking document (CRO)', value: o.booking.cro?.name },
+            { label: 'Shipping Line', value: line?.name },
+            { label: 'Booking Date', value: fmtDate(o.booking.bookingDate) },
+            { label: 'Booking Document (CRO)', value: o.booking.cro?.name },
             { label: 'Containers', value: String(o.containers.length) },
             { label: lc ? 'Shared with exporter' : 'Saved', value: fmtDateTime(o.booking.savedAt) },
           ]} /> : null}
           <L.DataTableCard selectable={false} pageSize={10} rows={containerRows} searchPlaceholder="Search container"
             columns={[
               { id: 'no', label: 'Container No.', priority: 'high', minWidth: 150 },
-              { id: 'yard', label: 'Empty yard', priority: 'medium', minWidth: 180 },
-              { id: 'location', label: 'Loading location', priority: 'medium', minWidth: 200 },
+              { id: 'yard', label: 'Empty Yard', priority: 'medium', minWidth: 180 },
+              { id: 'location', label: 'Loading Location', priority: 'medium', minWidth: 200 },
               { id: 'trucker', label: 'Trucker', priority: 'high', minWidth: 180 },
               { id: 'driver', label: 'Driver', priority: 'medium' },
               { id: 'carrier', label: 'Carrier', priority: 'medium' },
@@ -92,19 +92,19 @@ export function OrderPage() {
       ),
     },
     {
-      id: 'tracking', label: 'Tracking info', actions: stepAction('tracking'),
+      id: 'tracking', label: 'Tracking Info', actions: stepAction('tracking'),
       content: (
         <L.DataTableCard selectable={false} pageSize={10} rows={containerRows} searchPlaceholder="Search container"
           tabs={[
             { id: 'all', label: 'All', count: containerRows.length },
             { id: 'done', label: 'Tracked', count: containerRows.filter((r) => r.tracked).length, filter: (r: CR) => r.tracked },
-            { id: 'open', label: 'Missing dates', count: containerRows.filter((r) => !r.tracked).length, filter: (r: CR) => !r.tracked },
+            { id: 'open', label: 'Missing Dates', count: containerRows.filter((r) => !r.tracked).length, filter: (r: CR) => !r.tracked },
           ]}
           columns={[
             { id: 'no', label: 'Container No.', priority: 'high', minWidth: 150 },
-            { id: 'pickup', label: 'Pick up date', priority: 'high' },
-            { id: 'loading', label: 'Loading date', priority: 'high' },
-            { id: 'gateIn', label: 'Gate in date', priority: 'high' },
+            { id: 'pickup', label: 'Pick Up Date', priority: 'high' },
+            { id: 'loading', label: 'Loading Date', priority: 'high' },
+            { id: 'gateIn', label: 'Gate In Date', priority: 'high' },
             { id: 'st', label: 'Tracking', priority: 'medium', render: (r: CR) => <L.StatusBadge status={r.tracked ? 'active' : 'pending'} label={r.tracked ? 'Complete' : 'Missing dates'} /> },
           ]}
           empty={emptyStep('tracking', 'route', 'Containers appear here once booking info is saved.')}
@@ -112,51 +112,51 @@ export function OrderPage() {
       ),
     },
     {
-      id: 'vessel', label: 'Vessel info', actions: stepAction('vessel'),
+      id: 'vessel', label: 'Vessel Info', actions: stepAction('vessel'),
       content: o.vessel ? <DetailsGrid items={[
-        { label: 'Shipping line', value: line?.name },
-        { label: 'Vessel name', value: vessel?.name },
-        { label: 'Vessel type', value: vessel?.type },
+        { label: 'Shipping Line', value: line?.name },
+        { label: 'Vessel Name', value: vessel?.name },
+        { label: 'Vessel Type', value: vessel?.type },
         { label: 'Voyage No.', value: o.vessel.voyageNo },
-        { label: 'Cut-off date & time', value: cutoffText(o.vessel.cutoff) },
+        { label: 'Cut-off Date & Time', value: cutoffText(o.vessel.cutoff) },
         { label: 'ETA', value: fmtDate(o.vessel.eta) },
-        { label: 'Port of departure', value: portLabel(o.vessel.port) },
+        { label: 'Port of Departure', value: portLabel(o.vessel.port) },
         { label: 'Destination', value: `${o.destinationPort}, ${o.destinationCountry}`, flag: countryCode(o.destinationCountry) },
       ]} /> : <div className="ca-tab-empty">{emptyStep('vessel', 'directions_boat', 'Pick the vessel from the booking’s shipping line and enter the voyage.')}</div>,
     },
     ...(lc ? [{
-      id: 'gd', label: 'GD info', actions: stepAction('gd'),
+      id: 'gd', label: 'GD Info', actions: stepAction('gd'),
       content: (
         <>
           {o.gd ? <DetailsGrid items={[
             { label: 'GD Number', value: o.gd.gdNumber },
-            { label: 'GD submission date', value: fmtDate(o.gd.gdDate) },
+            { label: 'GD Submission Date', value: fmtDate(o.gd.gdDate) },
             { label: 'SD Number', value: o.gd.sdNumber },
             { label: 'BL Number', value: o.gd.blNumber },
-            { label: 'Export value', value: usd(o.gd.exportValue) },
-            { label: 'BL document', value: o.gd.blDoc?.name },
-            { label: 'Total gross weight', value: o.exporter?.shared ? kg(o.exporter.totalGross) : 'Not shared by the exporter yet' },
-            { label: 'No. of packages', value: o.exporter?.shared ? o.exporter.packages?.toLocaleString('en-US') : 'Not shared by the exporter yet' },
+            { label: 'Export Value', value: usd(o.gd.exportValue) },
+            { label: 'BL Document', value: o.gd.blDoc?.name },
+            { label: 'Total Gross Weight', value: o.exporter?.shared ? kg(o.exporter.totalGross) : 'Not shared by the exporter yet' },
+            { label: 'No. of Packages', value: o.exporter?.shared ? o.exporter.packages?.toLocaleString('en-US') : 'Not shared by the exporter yet' },
             { label: 'FI Numbers', value: o.exporter?.shared ? [o.exporter.fi1, o.exporter.fi2, o.exporter.fi3].filter(Boolean).join(', ') : 'Not shared by the exporter yet' },
           ]} /> : null}
           <L.DataTableCard selectable={false} pageSize={10} rows={o.gd ? o.containers.map((c) => { const x = o.exporter?.containers[c.containerNo]; return { id: c.id, no: c.containerNo, seal: x?.seal || '—', gross: x ? kg(x.gross) : '—', net: x ? kg(x.net) : '—', tare: x ? kg(x.tare) : '—', temp: x?.temperature || '—' }; }) : []}
-            columns={[{ id: 'no', label: 'Container No.' }, { id: 'seal', label: 'Seal #' }, { id: 'gross', label: 'Gross weight', align: 'right' }, { id: 'net', label: 'Net weight', align: 'right' }, { id: 'tare', label: 'Tare weight', align: 'right' }, { id: 'temp', label: 'Temperature' }]}
+            columns={[{ id: 'no', label: 'Container No.' }, { id: 'seal', label: 'Seal #' }, { id: 'gross', label: 'Gross Weight', align: 'right' }, { id: 'net', label: 'Net Weight', align: 'right' }, { id: 'tare', label: 'Tare Weight', align: 'right' }, { id: 'temp', label: 'Temperature' }]}
             empty={emptyStep('gd', 'assignment', 'Enter the GD, SD and BL numbers. Weights and seals are fetched from the exporter.')}
           />
         </>
       ),
     }] : []),
     {
-      id: 'documents', label: 'Shipment documents', count: docs.length,
+      id: 'documents', label: 'Shipment Documents', count: docs.length,
       actions: [{ icon: 'upload', label: 'Shipment Documents', onClick: () => acts.run(o, 'documents') }],
       content: (
         <L.DataTableCard selectable={false} pageSize={10} searchPlaceholder="Search documents"
           rows={docs.map((d) => ({ id: d.id, type: d.type, name: d.name, source: d.fromExporter ? 'exporter' : d.own ? 'own' : 'form', at: d.at, by: d.by }))}
           columns={[
-            { id: 'type', label: 'Document type', priority: 'high', minWidth: 200 },
+            { id: 'type', label: 'Document Type', priority: 'high', minWidth: 200 },
             { id: 'name', label: 'File', priority: 'high', minWidth: 220 },
             { id: 'source', label: 'Source', priority: 'medium', render: (r: { source: string; by: string }) => (r.source === 'exporter' ? <L.Tag label="From exporter" kind="lc" /> : <span className="type-table-cell">{r.source === 'own' ? `Uploaded by ${r.by}` : 'Order form'}</span>) },
-            { id: 'at', label: 'Added on', priority: 'low', render: (r: { at: string }) => <span className="type-table-cell">{fmtDate(r.at)}</span> },
+            { id: 'at', label: 'Added On', priority: 'low', render: (r: { at: string }) => <span className="type-table-cell">{fmtDate(r.at)}</span> },
           ]}
           empty={<L.EmptyState icon="description" title="No documents yet" description={lc ? 'Documents the exporter shares appear here, tagged From exporter.' : 'Upload the shipment documents for this order.'} action={{ label: 'Shipment Documents', icon: 'upload', variant: 'primary', onClick: () => acts.run(o, 'documents') }} />}
         />
@@ -188,7 +188,7 @@ export function OrderPage() {
         <L.Button key="ac" icon="history" label="Activity" onClick={() => nav(`${ORDERS}/${o.id}/activity`)} />,
         nextBtn || <L.Button key="ed" variant="primary" icon="edit" label="Edit" onClick={() => nav(`${ORDERS}/${o.id}/edit`)} />,
       ]}
-      overflow={nextBtn ? [{ id: 'edit', label: 'Edit order', icon: 'edit' }] : undefined}
+      overflow={nextBtn ? [{ id: 'edit', label: 'Edit Order', icon: 'edit' }] : undefined}
       onOverflowSelect={() => nav(`${ORDERS}/${o.id}/edit`)}
       tabs={tabs}
     >

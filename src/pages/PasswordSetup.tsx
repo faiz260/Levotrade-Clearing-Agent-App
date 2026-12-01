@@ -75,10 +75,10 @@ export function PasswordSetupPage() {
           <h1 className="type-page-title ca-auth__title">Set your password</h1>
           <p className="ca-auth__sub">Welcome to Ocean Gate, {user.fullName.split(' ')[0]}. Choose a password for <b>{user.email}</b>.</p>
         </div>
-        <L.Field label="New password" required error={errors.pw}>
+        <L.Field label="New Password" required error={errors.pw}>
           <L.PasswordInput value={pw} onChange={setPw} strength rules={RULES} placeholder="Enter a new password" autoComplete="new-password" />
         </L.Field>
-        <L.Field label="Confirm password" required error={errors.pw2}>
+        <L.Field label="Confirm Password" required error={errors.pw2}>
           <L.PasswordInput value={pw2} onChange={setPw2} placeholder="Enter the password again" autoComplete="new-password" />
         </L.Field>
         <L.Button type="submit" variant="primary" label="Set password" icon="lock" loading={busy} className="ca-auth__submit" />

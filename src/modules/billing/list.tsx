@@ -27,10 +27,10 @@ export function BillingList() {
   const count = (s: BillingStatus) => rows.filter((r) => r.st === s).length;
   const actions = (r: Row): RowAction[] => [
     { id: 'open', label: r.st === 'not_started' ? 'Record charges' : r.st === 'draft' ? 'Continue billing' : 'View billing', icon: r.st === 'submitted' ? 'visibility' : 'edit_note' },
-    { id: 'invoices', label: 'Sales invoices', icon: 'receipt', disabled: r.st !== 'submitted', disabledReason: 'Submit the billing first' },
+    { id: 'invoices', label: 'Sales Invoices', icon: 'receipt', disabled: r.st !== 'submitted', disabledReason: 'Submit the billing first' },
     { id: 'sep', label: '', separator: true },
-    { id: 'order', label: 'View order', icon: 'inventory_2' },
-    { id: 'ledger', label: 'Shipper ledger', icon: 'account_balance' },
+    { id: 'order', label: 'View Order', icon: 'inventory_2' },
+    { id: 'ledger', label: 'Shipper Ledger', icon: 'account_balance' },
   ];
   const run = (r: Row, id: string) => {
     if (id === 'open') nav(`${BILLINGS}/${r.id}`);
@@ -52,15 +52,15 @@ export function BillingList() {
         rows,
         tabs: [
           { id: 'all', label: 'All', count: rows.length },
-          { id: 'not_started', label: 'Not started', count: count('not_started'), filter: (r: Row) => r.st === 'not_started' },
+          { id: 'not_started', label: 'Not Started', count: count('not_started'), filter: (r: Row) => r.st === 'not_started' },
           { id: 'draft', label: 'Draft', count: count('draft'), filter: (r: Row) => r.st === 'draft' },
           { id: 'submitted', label: 'Submitted', count: count('submitted'), filter: (r: Row) => r.st === 'submitted' },
         ],
         searchPlaceholder: 'Search order ID, shipper or invoice no.',
         filters: [
-          { id: 'kind', label: 'Shipper type', options: [{ value: 'NLC', label: 'My Shippers (NLC)' }, { value: 'LC', label: 'Levotrade Shippers (LC)' }] },
+          { id: 'kind', label: 'Shipper Type', options: [{ value: 'NLC', label: 'My Shippers (NLC)' }, { value: 'LC', label: 'Levotrade Shippers (LC)' }] },
           { id: 'arrangement', label: 'Arrangement', options: [{ value: 'Consolidated', label: 'Consolidated' }, { value: 'Separate', label: 'Separate' }] },
-          { id: 'date', label: 'Order date (from – to)', type: 'daterange', icon: 'calendar' },
+          { id: 'date', label: 'Order Date (From – To)', type: 'daterange', icon: 'calendar' },
         ],
         columns: [
           { id: 'orderId', label: 'Order ID', type: 'link', priority: 'high', sticky: 'start', width: 190, locked: true, href: (r: Row) => `${BILLINGS}/${r.id}` },
@@ -68,9 +68,9 @@ export function BillingList() {
           { id: 'services', label: 'Services', priority: 'medium', width: 160, render: (r: Row) => <L.TagList items={r.services.map((x) => ({ label: x }))} max={2} /> },
           { id: 'billed', label: 'Billed (PKR)', align: 'right', priority: 'high', width: 130, render: (r: Row) => (r.billed === null ? <span className="ca-muted">—</span> : <span className={r.st === 'draft' ? 'type-table-cell ca-muted' : 'type-table-cell'}>{money(r.billed, '').trim()}</span>) },
           { id: 'arrangement', label: 'Arrangement', priority: 'medium', width: 124, render: (r: Row) => (r.arrangement ? <span className="type-table-cell">{r.arrangement}</span> : <span className="ca-muted">—</span>) },
-          { id: 'invoices', label: 'Invoice no(s)', priority: 'medium', width: 170, render: (r: Row) => (r.invoices.length ? <L.TagList items={r.invoices.map((x) => ({ label: x }))} max={1} /> : <span className="ca-muted">Not issued</span>) },
+          { id: 'invoices', label: 'Invoice No(s)', priority: 'medium', width: 170, render: (r: Row) => (r.invoices.length ? <L.TagList items={r.invoices.map((x) => ({ label: x }))} max={1} /> : <span className="ca-muted">Not issued</span>) },
           {
-            id: 'st', label: 'Billing status', priority: 'high', sticky: 'end', width: 176, locked: true,
+            id: 'st', label: 'Billing Status', priority: 'high', sticky: 'end', width: 176, locked: true,
             render: (r: Row) => (
               <div className="lt-cell-status">
                 <L.StatusBadge {...BILLING_STATUS[r.st]} />

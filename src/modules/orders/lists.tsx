@@ -59,12 +59,12 @@ export function OrderSummary() {
         ],
         searchPlaceholder: 'Search shipper',
         columns: [
-          { id: 'name', label: 'Shipper name', type: 'link', priority: 'high', sticky: 'start', minWidth: 240, locked: true, href: (r: Row) => `${ORDERS}/shipper/${r.id}` },
-          { id: 'type', label: 'Shipper type', priority: 'high', render: (r: Row) => kindTag(r.kind) },
-          { id: 'total', label: 'Total orders', type: 'number', align: 'right', priority: 'high' },
-          { id: 'atBooking', label: 'At booking info', type: 'number', align: 'right', priority: 'medium' },
-          { id: 'atInvoice', label: 'At invoice charges', type: 'number', align: 'right', priority: 'medium' },
-          { id: 'last', label: 'Last order', priority: 'low', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.last)}</span> },
+          { id: 'name', label: 'Shipper Name', type: 'link', priority: 'high', sticky: 'start', minWidth: 240, locked: true, href: (r: Row) => `${ORDERS}/shipper/${r.id}` },
+          { id: 'type', label: 'Shipper Type', priority: 'high', render: (r: Row) => kindTag(r.kind) },
+          { id: 'total', label: 'Total Orders', type: 'number', align: 'right', priority: 'high' },
+          { id: 'atBooking', label: 'At Booking Info', type: 'number', align: 'right', priority: 'medium' },
+          { id: 'atInvoice', label: 'At Invoice Charges', type: 'number', align: 'right', priority: 'medium' },
+          { id: 'last', label: 'Last Order', priority: 'low', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.last)}</span> },
           { id: 'act', label: '', sticky: 'end', width: 64, locked: true, render: (r: Row) => <L.IconButton icon="visibility" size="sm" label={`View ${r.name} orders`} onClick={() => nav(`${ORDERS}/shipper/${r.id}`)} /> },
         ],
       }}
@@ -188,16 +188,16 @@ export function ShipperOrders() {
         tabs={tabs}
         searchPlaceholder="Search order ID, container or booking no."
         filters={[
-          { id: 'stage', label: 'Operational status', options: stages.map((s) => ({ value: s.id, label: s.label })) },
-          { id: 'country', label: 'Destination country', options: countries.map((c) => ({ value: c, label: c })) },
-          { id: 'recDate', label: 'Rec. date (from – to)', type: 'daterange', icon: 'calendar' },
+          { id: 'stage', label: 'Operational Status', options: stages.map((s) => ({ value: s.id, label: s.label })) },
+          { id: 'country', label: 'Destination Country', options: countries.map((c) => ({ value: c, label: c })) },
+          { id: 'recDate', label: 'Rec. Date (From – To)', type: 'daterange', icon: 'calendar' },
         ]}
         columns={[
           { id: 'orderId', label: 'Order ID', type: 'link', priority: 'high', sticky: 'start', width: 200, locked: true, href: (r: Row) => `${ORDERS}/${r.id}` },
           { id: 'containers', label: 'Container No.(s)', priority: 'high', width: 210, render: (r: Row) => (r.containers.length ? <L.TagList items={r.containers.map((c) => ({ label: c }))} max={2} /> : <span className="ca-muted">Pending</span>) },
           { id: 'booking', label: 'Booking No.', priority: 'high', render: (r: Row) => (r.booking ? <span className="type-table-cell">{r.booking}</span> : <span className="ca-muted">Pending</span>) },
           { id: 'destination', label: 'Destination', type: 'flag', priority: 'medium', width: 150 },
-          { id: 'recDate', label: 'Rec. date', priority: 'medium', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.recDate)}</span> },
+          { id: 'recDate', label: 'Rec. Date', priority: 'medium', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.recDate)}</span> },
           { id: 'stage', label: 'Status', priority: 'high', width: 160, render: (r: Row) => (r.status === 'inactive' ? <L.StatusBadge status="inactive" /> : <L.StatusBadge {...stageBadge(r.stage)} />) },
           {
             id: 'docs', label: 'Documents', priority: 'high', sticky: 'end', width: 140, locked: true,

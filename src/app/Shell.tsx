@@ -93,10 +93,10 @@ export function Shell({ width = 'full', children }: { width?: 'full' | 'detail' 
             static
             label="Account"
             actions={[
-              { id: 'profile', label: 'My profile', icon: 'person' },
-              { id: 'reset', label: 'Reset demo data', icon: 'restart_alt', description: 'Restore the seeded records' },
+              { id: 'profile', label: 'My Profile', icon: 'person' },
+              { id: 'reset', label: 'Reset Demo Data', icon: 'restart_alt', description: 'Restore the seeded records' },
               { id: 'sep', separator: true },
-              { id: 'signout', label: 'Sign out', icon: 'logout' },
+              { id: 'signout', label: 'Sign Out', icon: 'logout' },
             ]}
             onSelect={(id: string) => {
               close();

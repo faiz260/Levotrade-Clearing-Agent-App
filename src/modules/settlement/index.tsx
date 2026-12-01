@@ -55,22 +55,22 @@ export function LedgerList() {
         rows,
         searchPlaceholder: 'Search shipper',
         filters: [
-          { id: 'kind', label: 'Shipper type', options: [{ value: 'NLC', label: 'My Shippers (NLC)' }, { value: 'LC', label: 'Levotrade Shippers (LC)' }] },
+          { id: 'kind', label: 'Shipper Type', options: [{ value: 'NLC', label: 'My Shippers (NLC)' }, { value: 'LC', label: 'Levotrade Shippers (LC)' }] },
           { id: 'due', label: 'Balance', options: [{ value: 'yes', label: 'With outstanding' }, { value: 'no', label: 'Nothing outstanding' }] },
         ],
         columns: [
-          { id: 'name', label: 'Shipper name', type: 'link', priority: 'high', sticky: 'start', minWidth: 240, locked: true, href: (r: Row) => `${LEDGER}/${r.id}` },
-          { id: 'kind', label: 'Shipper type', priority: 'high', render: (r: Row) => kindTag(r.kind) },
+          { id: 'name', label: 'Shipper Name', type: 'link', priority: 'high', sticky: 'start', minWidth: 240, locked: true, href: (r: Row) => `${LEDGER}/${r.id}` },
+          { id: 'kind', label: 'Shipper Type', priority: 'high', render: (r: Row) => kindTag(r.kind) },
           { id: 'outstanding', label: 'Outstanding', align: 'right', priority: 'high', render: (r: Row) => <span className="type-table-cell">{whole(r.outstanding)}</span> },
-          { id: 'unpaid', label: 'Unpaid orders', type: 'number', align: 'right', priority: 'medium' },
-          { id: 'lastSettled', label: 'Last settled', priority: 'medium', render: (r: Row) => (r.lastSettled ? <span className="type-table-cell">{fmtDate(r.lastSettled)}</span> : <span className="ca-muted">—</span>) },
-          { id: 'lastPayment', label: 'Last payment on', priority: 'medium', render: (r: Row) => (r.lastPayment ? <span className="type-table-cell">{fmtDate(r.lastPayment)}</span> : <span className="ca-muted">—</span>) },
+          { id: 'unpaid', label: 'Unpaid Orders', type: 'number', align: 'right', priority: 'medium' },
+          { id: 'lastSettled', label: 'Last Settled', priority: 'medium', render: (r: Row) => (r.lastSettled ? <span className="type-table-cell">{fmtDate(r.lastSettled)}</span> : <span className="ca-muted">—</span>) },
+          { id: 'lastPayment', label: 'Last Payment On', priority: 'medium', render: (r: Row) => (r.lastPayment ? <span className="type-table-cell">{fmtDate(r.lastPayment)}</span> : <span className="ca-muted">—</span>) },
           {
             id: 'act', label: '', sticky: 'end', width: 64, locked: true,
             render: (r: Row) => (
               <L.RowActionsButton
                 actions={[
-                  { id: 'view', label: 'View ledger', icon: 'visibility' },
+                  { id: 'view', label: 'View Ledger', icon: 'visibility' },
                   { id: 'pay', label: 'Record Payment', icon: 'payments' },
                   { id: 'master', label: 'Master Invoice', icon: 'picture_as_pdf', disabled: r.outstanding <= 0, disabledReason: 'Nothing is outstanding' },
                 ]}
@@ -135,7 +135,7 @@ export function ShipperLedger() {
           ]}
           columns={[
             { id: 'orderId', label: 'Order ID', type: 'link', priority: 'high', width: 200, href: (r: OR) => `${BILLINGS}/${r.id}?tab=invoices` },
-            { id: 'invoices', label: 'Invoice no(s)', priority: 'high', width: 200, render: (r: OR) => <L.TagList items={r.invoices.map((x) => ({ label: x }))} max={2} /> },
+            { id: 'invoices', label: 'Invoice No(s)', priority: 'high', width: 200, render: (r: OR) => <L.TagList items={r.invoices.map((x) => ({ label: x }))} max={2} /> },
             { id: 'date', label: 'Invoiced', priority: 'medium', render: (r: OR) => <span className="type-table-cell">{fmtDate(r.date)}</span> },
             { id: 'billed', label: 'Billed', align: 'right', priority: 'high', render: (r: OR) => <span className="type-table-cell">{money(r.billed)}</span> },
             { id: 'received', label: 'Received', align: 'right', priority: 'medium', render: (r: OR) => <span className="type-table-cell">{money(r.received)}</span> },
@@ -150,7 +150,7 @@ export function ShipperLedger() {
       id: 'ledger', label: 'Ledger', count: ledgerRows.length,
       content: (
         <L.DataTableCard selectable={false} pageSize={10} rows={ledgerRows} searchPlaceholder="Search reference or order ID"
-          filters={[{ id: 'kind', label: 'Entry type', options: [{ value: 'invoice', label: 'Invoice' }, { value: 'adjustment', label: 'Adjustment' }, { value: 'payment', label: 'Payment' }] }, { id: 'date', label: 'Date (from – to)', type: 'daterange', icon: 'calendar' }]}
+          filters={[{ id: 'kind', label: 'Entry Type', options: [{ value: 'invoice', label: 'Invoice' }, { value: 'adjustment', label: 'Adjustment' }, { value: 'payment', label: 'Payment' }] }, { id: 'date', label: 'Date (From – To)', type: 'daterange', icon: 'calendar' }]}
           columns={[
             { id: 'date', label: 'Date', priority: 'high', width: 120, render: (r: LR) => <span className="type-table-cell">{fmtDate(r.date)}</span> },
             { id: 'ref', label: 'Reference', priority: 'high', width: 150, render: (r: LR) => <span className="type-table-cell">{r.ref}</span> },
@@ -170,8 +170,8 @@ export function ShipperLedger() {
       content: (
         <L.DataTableCard selectable={false} pageSize={10} rows={payRows} searchPlaceholder="Search receipt no. or reference"
           columns={[
-            { id: 'receiptNo', label: 'Receipt no.', priority: 'high', width: 150, render: (r: PR) => <span className="type-table-cell">{r.receiptNo}</span> },
-            { id: 'date', label: 'Received on', priority: 'high', render: (r: PR) => <span className="type-table-cell">{fmtDate(r.date)}</span> },
+            { id: 'receiptNo', label: 'Receipt No.', priority: 'high', width: 150, render: (r: PR) => <span className="type-table-cell">{r.receiptNo}</span> },
+            { id: 'date', label: 'Received On', priority: 'high', render: (r: PR) => <span className="type-table-cell">{fmtDate(r.date)}</span> },
             { id: 'amount', label: 'Amount', align: 'right', priority: 'high', render: (r: PR) => <span className="type-table-cell">{money(r.amount)}</span> },
             { id: 'method', label: 'Method', priority: 'medium', render: (r: PR) => <span className="ca-inline">{r.bank ? <L.BankName bank={r.bank} /> : null}<span className="type-table-cell">{r.method}</span></span> },
             { id: 'reference', label: 'Reference', priority: 'low' },
@@ -197,15 +197,15 @@ export function ShipperLedger() {
           <L.Button key="pay" variant="primary" icon="add" label="Record Payment" onClick={() => setPay(true)} />,
         ]}
       />
-      <L.DetailsCard title="Balance summary" icon="account_balance" columns={4} items={[
-        { label: 'Total billed', value: money(b.billed) },
-        { label: 'Total received', value: money(b.received) },
+      <L.DetailsCard title="Balance Summary" icon="account_balance" columns={4} items={[
+        { label: 'Total Billed', value: money(b.billed) },
+        { label: 'Total Received', value: money(b.received) },
         { label: 'Outstanding', value: <span className="ca-strong">{money(b.outstanding)}</span> },
-        { label: 'Advance held', value: money(b.advance) },
-        { label: 'Net balance', value: net < 0 ? `${money(-net)} in credit` : money(net) },
-        { label: 'Unpaid orders', value: String(b.unpaid) },
-        { label: 'Last payment on', value: b.lastPayment ? fmtDate(b.lastPayment) : undefined },
-        { label: 'Last settled', value: b.lastSettled ? fmtDate(b.lastSettled) : undefined },
+        { label: 'Advance Held', value: money(b.advance) },
+        { label: 'Net Balance', value: net < 0 ? `${money(-net)} in credit` : money(net) },
+        { label: 'Unpaid Orders', value: String(b.unpaid) },
+        { label: 'Last Payment On', value: b.lastPayment ? fmtDate(b.lastPayment) : undefined },
+        { label: 'Last Settled', value: b.lastSettled ? fmtDate(b.lastSettled) : undefined },
       ]} />
       <L.DetailTabs tabs={tabs} value={tab} onChange={(id: string) => setSp((x) => { x.set('tab', id); return x; }, { replace: true })} />
       <RecordPayment open={pay} kind={parsed.kind} id={parsed.id} name={s.name} onClose={() => setPay(false)} />
@@ -257,10 +257,10 @@ function RecordPayment({ open, kind, id, name, onClose }: { open: boolean; kind:
     <ModalForm open={open} size="md" title="Record Payment" description={`${name} · ${money(outstanding)} outstanding across ${unpaid.length} order${unpaid.length === 1 ? '' : 's'}`}
       dirty={JSON.stringify(v) !== JSON.stringify(blank)} saving={saving} onClose={onClose} onSave={save}>
       <div className="ca-modal-grid">
-        <div className="ca-field" id="f-date"><L.Field label="Received on" required error={e('date')}><L.DatePicker value={v.date} onChange={(x: string) => setV({ ...v, date: x || '' })} /></L.Field></div>
+        <div className="ca-field" id="f-date"><L.Field label="Received On" required error={e('date')}><L.DatePicker value={v.date} onChange={(x: string) => setV({ ...v, date: x || '' })} /></L.Field></div>
         <div className="ca-field" id="f-amount"><L.Field label="Amount" required error={e('amount')}><L.AmountInput prefix="PKR" value={v.amount} onChange={(x: number | null) => setV({ ...v, amount: x })} /></L.Field></div>
-        <div className="ca-field" id="f-method"><L.Field label="Payment method" required><L.SelectInput value={v.method} options={PAYMENT_METHODS} onChange={(x: string) => setV({ ...v, method: x })} /></L.Field></div>
-        {needsBank ? <div className="ca-field" id="f-bank"><L.Field label="Received in bank" required error={e('bank')}><L.BankSelect value={v.bank} onChange={(x: string) => setV({ ...v, bank: x })} /></L.Field></div> : <div />}
+        <div className="ca-field" id="f-method"><L.Field label="Payment Method" required><L.SelectInput value={v.method} options={PAYMENT_METHODS} onChange={(x: string) => setV({ ...v, method: x })} /></L.Field></div>
+        {needsBank ? <div className="ca-field" id="f-bank"><L.Field label="Received in Bank" required error={e('bank')}><L.BankSelect value={v.bank} onChange={(x: string) => setV({ ...v, bank: x })} /></L.Field></div> : <div />}
         {needsBank ? <div className="ca-field ca-field--span2" id="f-reference"><L.Field label={v.method === 'Cheque' ? 'Cheque number' : 'Transaction reference'} required error={e('reference')}><L.TextInput value={v.reference} onChange={(x: string) => setV({ ...v, reference: x })} /></L.Field></div> : null}
         <div className="ca-field ca-field--span2" id="f-how">
           <L.Field label="Apply to" required hint="Anything left over is kept as an advance">
@@ -276,12 +276,12 @@ function RecordPayment({ open, kind, id, name, onClose }: { open: boolean; kind:
           <div className="ca-field--span2">
             <L.SectionTotals items={[
               ...split.allocations.map((a) => ({ label: db.orders.find((o) => o.id === a.orderId)?.orderId || '', value: money(a.amount) })),
-              ...(split.advance > 0 ? [{ label: 'Kept as advance', value: money(split.advance) }] : []),
+              ...(split.advance > 0 ? [{ label: 'Kept as Advance', value: money(split.advance) }] : []),
               { label: 'Payment', value: money(v.amount) },
             ]} />
           </div>
         ) : null}
-        <div className="ca-field ca-field--span2"><L.Field label="Notes"><L.TextArea rows={2} value={v.notes} onChange={(x: string) => setV({ ...v, notes: x })} /></L.Field></div>
+        <div className="ca-field ca-field--span2"><L.Field label="Notes"><L.TextInput value={v.notes} onChange={(x: string) => setV({ ...v, notes: x })} /></L.Field></div>
       </div>
     </ModalForm>
   );

@@ -117,7 +117,7 @@ export function gatePassPages(db: DB, o: Order): ReactNode[] {
         <p className="ca-doc-subtitle">Reimbursement / Gate Pass for each Container</p>
         <table className="ca-doc-kv ca-doc-kv--ref"><tbody>
           <Row label="Reference No." value={o.orderId} />
-          <Row label="Order date" value={fmtDate(o.orderDate)} />
+          <Row label="Order Date" value={fmtDate(o.orderDate)} />
         </tbody></table>
         <table className="ca-doc-kv"><tbody>
           <Row label="GD Number" value={o.gd?.gdNumber} />

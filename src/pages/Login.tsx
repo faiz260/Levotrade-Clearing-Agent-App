@@ -60,7 +60,7 @@ export function LoginPage() {
           <h1 className="type-page-title ca-auth__title">Sign in</h1>
           <p className="ca-auth__sub">Use your Ocean Gate work email.</p>
         </div>
-        <L.Field label="Email address" required error={errors.email}>
+        <L.Field label="Email Address" required error={errors.email}>
           <L.TextInput type="email" value={email} onChange={setEmail} placeholder="name@oceangate.pk" autoComplete="username" icon="mail" />
         </L.Field>
         <L.Field label="Password" required error={errors.password}>

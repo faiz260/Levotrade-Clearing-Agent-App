@@ -131,18 +131,18 @@ function BillingEditor({ orderId }: { orderId: string }) {
   const carriers = Array.from(new Set(o.containers.map((c) => db.companies.find((x) => x.id === c.companyId)?.name).filter(Boolean)));
   const commodity = o.shipperKind === 'NLC' ? o.commodityIds.map((c) => db.commodities.find((x) => x.id === c)?.name).filter(Boolean).join(', ') : o.commodityCategory;
   const summary = (
-    <L.DetailsCard title="Order summary" icon="inventory_2" columns={4} items={[
+    <L.DetailsCard title="Order Summary" icon="inventory_2" columns={4} items={[
       { label: 'Shipper', value: <a className="ca-link" href={`${LEDGER}/${shipperRef(o.shipperKind, o.shipperId)}`}>{shipper?.name} ({o.shipperKind})</a> },
-      { label: 'Container no(s).', value: o.containers.map((c) => c.containerNo).join(', ') },
+      { label: 'Container No(s).', value: o.containers.map((c) => c.containerNo).join(', ') },
       { label: 'Packaging', value: `${o.containers.length} × ${o.packagingType || o.packaging}` },
-      { label: 'Booking no.', value: o.booking?.bookingNo },
-      { label: 'Origin (port of loading)', value: o.vessel ? `${portLabel(o.vessel.port)}, PK` : undefined },
+      { label: 'Booking No.', value: o.booking?.bookingNo },
+      { label: 'Origin (Port of Loading)', value: o.vessel ? `${portLabel(o.vessel.port)}, PK` : undefined },
       { label: 'Destination', value: `${o.destinationPort}, ${o.destinationCountry}`, flag: countryCode(o.destinationCountry) },
-      { label: 'Vessel · voyage', value: vessel ? `${vessel.name} · ${o.vessel?.voyageNo}` : undefined },
-      ...(lc ? [{ label: 'GD number', value: o.gd?.gdNumber }] : []),
-      { label: 'Shipping line', value: line?.name },
-      { label: 'Carrier provider', value: carriers.join(', ') || undefined },
-      { label: 'Order date', value: fmtDate(o.orderDate) },
+      { label: 'Vessel · Voyage', value: vessel ? `${vessel.name} · ${o.vessel?.voyageNo}` : undefined },
+      ...(lc ? [{ label: 'GD Number', value: o.gd?.gdNumber }] : []),
+      { label: 'Shipping Line', value: line?.name },
+      { label: 'Carrier Provider', value: carriers.join(', ') || undefined },
+      { label: 'Order Date', value: fmtDate(o.orderDate) },
       { label: 'Commodity', value: commodity },
     ]} />
   );
@@ -150,7 +150,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
   /* ---------- Charge tables ---------- */
   const lineCols = (prefix: string, opts: { carrier?: boolean; decimals?: number } = {}) => [
     {
-      id: 'head', label: 'Expense head', width: '30%',
+      id: 'head', label: 'Expense Head', width: '30%',
       format: (_v: unknown, r: ChargeLine) => (
         <span className="ca-inline">
           <span>{r.head}</span>
@@ -158,10 +158,10 @@ function BillingEditor({ orderId }: { orderId: string }) {
         </span>
       ),
     },
-    { id: 'actualPaid', label: 'Actual paid', type: 'amount', prefix, decimals: opts.decimals, editable: true, width: '22%' },
-    { id: 'same', label: 'Same as paid', type: 'checkbox', width: 112 },
-    { id: 'billToShipper', label: 'Bill to shipper', type: 'amount', prefix, decimals: opts.decimals, editable: true, width: '22%', lockedWhen: (r: ChargeLine) => r.same, lockedValue: (r: ChargeLine) => r.actualPaid },
-    ...(opts.carrier !== false ? [{ id: 'carrier', label: 'Carrier cost', width: 120, compute: (r: ChargeLine) => countsAsCarrier(r), format: (v: unknown) => (v ? <L.Tag kind="carrier" /> : <span className="ca-muted">—</span>) }] : []),
+    { id: 'actualPaid', label: 'Actual Paid', type: 'amount', prefix, decimals: opts.decimals, editable: true, width: '22%' },
+    { id: 'same', label: 'Same as Paid', type: 'checkbox', width: 112 },
+    { id: 'billToShipper', label: 'Bill to Shipper', type: 'amount', prefix, decimals: opts.decimals, editable: true, width: '22%', lockedWhen: (r: ChargeLine) => r.same, lockedValue: (r: ChargeLine) => r.actualPaid },
+    ...(opts.carrier !== false ? [{ id: 'carrier', label: 'Carrier Cost', width: 120, compute: (r: ChargeLine) => countsAsCarrier(r), format: (v: unknown) => (v ? <L.Tag kind="carrier" /> : <span className="ca-muted">—</span>) }] : []),
     {
       id: 'rm', label: '', width: 56,
       format: (_v: unknown, r: ChargeLine) => (r.additional ? <L.IconButton icon="delete" label={`Remove ${r.head}`} size="sm" onClick={() => removeLine(r.id)} /> : null),
@@ -187,17 +187,17 @@ function BillingEditor({ orderId }: { orderId: string }) {
       <h3 className="ca-bill__h">Sales tax</h3>
       <div className="ca-bill-tax">
         <div className="ca-field" id={`f-${k}.serviceAmount`}>
-          <L.Field label="Service amount" hint="Taxable service value for this section." error={err[`${k}.serviceAmount`]}>
+          <L.Field label="Service Amount" hint="Taxable service value for this section." error={err[`${k}.serviceAmount`]}>
             <L.AmountInput prefix="PKR" value={tx.serviceAmount} onChange={(v: number | null) => setTax(k, 'serviceAmount', v)} />
           </L.Field>
         </div>
         <div className="ca-field" id={`f-${k}.salesTax`}>
-          <L.Field label="Sales tax amount" qualifier="(optional)" hint="Leave blank or 0 for no tax invoice." error={err[`${k}.salesTax`]}>
+          <L.Field label="Sales Tax Amount" qualifier="(optional)" hint="Leave blank or 0 for no tax invoice." error={err[`${k}.salesTax`]}>
             <L.AmountInput prefix="PKR" value={tx.salesTax} onChange={(v: number | null) => setTax(k, 'salesTax', v)} />
           </L.Field>
         </div>
         <div className="ca-field">
-          <L.Field label="Sales tax %" hint="Sales tax ÷ service amount × 100.">
+          <L.Field label="Sales Tax %" hint="Sales tax ÷ service amount × 100.">
             <L.TextInput className="ca-locked" icon="lock" value={pct ? pct.replace('%', '') .concat('%') : ''} readOnly disabled placeholder="—" />
           </L.Field>
         </div>
@@ -207,11 +207,11 @@ function BillingEditor({ orderId }: { orderId: string }) {
   };
   const totals = (k: ServiceKey, s: SectionTotals) => (
     <L.SectionTotals className="ca-totals-bar" items={[
-      ...(s.usd > 0 ? [{ label: 'USD charges', value: money(s.usd, 'USD') }, { label: d.exchangeRate ? `In PKR at ${d.exchangeRate}` : 'In PKR (exchange rate not set)', value: d.exchangeRate ? money(round2(s.usd * d.exchangeRate)) : '—' }] : []),
-      ...(k === 'ff' && s.pkr > 0 ? [{ label: 'PKR charges', value: money(s.pkr) }] : []),
+      ...(s.usd > 0 ? [{ label: 'USD Charges', value: money(s.usd, 'USD') }, { label: d.exchangeRate ? `In PKR at ${d.exchangeRate}` : 'In PKR (exchange rate not set)', value: d.exchangeRate ? money(round2(s.usd * d.exchangeRate)) : '—' }] : []),
+      ...(k === 'ff' && s.pkr > 0 ? [{ label: 'PKR Charges', value: money(s.pkr) }] : []),
       { label: 'Subtotal', value: money(s.subtotalPkr) },
-      { label: 'Sales tax', value: money(s.salesTax) },
-      ...(s.carrier > 0 ? [{ label: 'Carrier cost (actual paid)', value: money(s.carrier) }] : []),
+      { label: 'Sales Tax', value: money(s.salesTax) },
+      ...(s.carrier > 0 ? [{ label: 'Carrier Cost (Actual Paid)', value: money(s.carrier) }] : []),
       { label: `${k === 'ca' ? 'Clearance Agent' : 'Freight Forwarding'} total`, value: money(s.total) },
     ]} />
   );
@@ -240,7 +240,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
         {plugin ? (
           <div className="ca-bill-tax ca-bill__section">
             <div className="ca-field">
-              <L.Field label="Plugin days" hint="A count shown on the invoice. It isn’t added to any total.">
+              <L.Field label="Plugin Days" hint="A count shown on the invoice. It isn’t added to any total.">
                 <L.AmountInput prefix="Days" decimals={0} value={plugin.actualPaid} onChange={(v: number | null) => setLines([{ ...plugin, actualPaid: v, same: true }])} />
               </L.Field>
             </div>
@@ -263,7 +263,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
       <div className="ca-bill">
         <div className="ca-bill-grid">
           <div className="ca-field">
-            <L.Field label="Invoice arrangement" required>
+            <L.Field label="Invoice Arrangement" required>
               <L.RadioGroup direction="column" value={d.arrangement} onChange={(v: string) => setD((s) => ({ ...s, arrangement: v as Draft['arrangement'] }))}
                 options={[
                   { value: 'consolidated', label: 'Consolidated', description: 'One sales invoice for both services' },
@@ -272,12 +272,12 @@ function BillingEditor({ orderId }: { orderId: string }) {
             </L.Field>
           </div>
           <div className="ca-field" id="f-exchangeRate">
-            <L.Field label="Exchange rate (USD 1 =)" required={t.needsRate} hint="Applies to both service sections" error={err.exchangeRate}>
+            <L.Field label="Exchange Rate (USD 1 =)" required={t.needsRate} hint="Applies to both service sections" error={err.exchangeRate}>
               <L.AmountInput prefix="PKR" value={d.exchangeRate} onChange={(v: number | null) => setD((s) => ({ ...s, exchangeRate: v === null ? null : Math.max(0, v) }))} />
             </L.Field>
           </div>
           <div className="ca-field" id="f-rateDate">
-            <L.Field label="Rate date" required={t.needsRate} error={err.rateDate}>
+            <L.Field label="Rate Date" required={t.needsRate} error={err.rateDate}>
               <L.DatePicker value={d.rateDate} onChange={(v: string) => setD((s) => ({ ...s, rateDate: v || '' }))} />
             </L.Field>
           </div>
@@ -298,9 +298,9 @@ function BillingEditor({ orderId }: { orderId: string }) {
         <L.SectionTotals items={[
           ...(hasCa(o) ? [{ label: 'Clearance Agent Services', value: money(t.ca.total) }] : []),
           ...(hasFf(o) ? [{ label: 'Freight Forwarding Services', value: money(t.ff.total) }] : []),
-          { label: 'Carrier cost (from Actual paid)', value: money(t.carrier) },
-          ...(submitted ? [{ label: 'Already posted to the ledger', value: money(base.postedTotal) }, { label: 'Ledger change on submit', value: `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${money(Math.abs(delta))}` }] : []),
-          { label: 'Total billed', value: money(t.total) },
+          { label: 'Carrier Cost (From Actual Paid)', value: money(t.carrier) },
+          ...(submitted ? [{ label: 'Already Posted to the Ledger', value: money(base.postedTotal) }, { label: 'Ledger Change On Submit', value: `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${money(Math.abs(delta))}` }] : []),
+          { label: 'Total Billed', value: money(t.total) },
         ]} />
       </div>
     ),
@@ -362,9 +362,9 @@ function BillingEditor({ orderId }: { orderId: string }) {
               <L.InvoicePreviewRow key={p.kind} type={INVOICE_LABEL[p.kind]} newNumber={p.number} currentNumber={p.replaces?.length ? p.replaces.join(', ') : undefined} amount={money(p.amount)} icon={p.kind === 'ff' ? 'directions_boat' : 'receipt_long'} />
             ))}
             <L.SectionTotals items={[
-              { label: 'Carrier cost', value: money(preview.totals.carrier) },
+              { label: 'Carrier Cost', value: money(preview.totals.carrier) },
               { label: preview.first ? 'Posted to the shipper ledger' : 'Ledger change', value: preview.delta === 0 ? 'No change' : `${preview.delta > 0 ? '+' : '−'}${money(Math.abs(preview.delta))}` },
-              { label: 'Total billed', value: money(preview.totals.total) },
+              { label: 'Total Billed', value: money(preview.totals.total) },
             ]} />
             {preview.changed ? <p className="ca-bill__lead">{`${preview.plan[0].replaces!.join(' and ')} will be marked Replaced. ${preview.delta === 0 ? 'The amount is the same, so nothing is posted to the ledger.' : 'Only the difference is posted to the ledger.'}`}</p> : null}
           </div>
@@ -398,7 +398,7 @@ function AddCharges({ service, onClose, onAdd }: { service: ServiceKey | null; o
   return (
     <ModalForm open={!!service} title="Add Charges (PKR)" description={service ? `Adds a line to ${SERVICE_LABEL[service]}.` : ''} dirty={dirty} onClose={onClose} onSave={save}>
       <div className="ca-field">
-        <L.Field label="Expense type" required hint="Carrier Service counts toward the order’s carrier cost">
+        <L.Field label="Expense Type" required hint="Carrier Service counts toward the order’s carrier cost">
           <L.RadioGroup direction="row" value={v.type} onChange={(x: string) => setV({ ...v, type: x as 'carrier' | 'na' })} options={[{ value: 'carrier', label: 'Carrier Service' }, { value: 'na', label: 'N/A' }]} />
         </L.Field>
       </div>
@@ -408,14 +408,14 @@ function AddCharges({ service, onClose, onAdd }: { service: ServiceKey | null; o
         </L.Field>
       </div>
       <div className="ca-field" id="f-amount">
-        <L.Field label="Amount (actual paid)" required error={tried ? errs.amount : ''}>
+        <L.Field label="Amount (Actual Paid)" required error={tried ? errs.amount : ''}>
           <L.AmountInput prefix="PKR" value={v.amount} onChange={(x: number | null) => setV({ ...v, amount: x })} />
         </L.Field>
       </div>
       <L.CheckboxField label="Bill to shipper same as paid" checked={v.same} onChange={(x: boolean) => setV({ ...v, same: x, bill: x ? null : v.amount })} />
       {!v.same ? (
         <div className="ca-field" id="f-bill">
-          <L.Field label="Bill to shipper" required error={tried ? errs.bill : ''}>
+          <L.Field label="Bill to Shipper" required error={tried ? errs.bill : ''}>
             <L.AmountInput prefix="PKR" value={v.bill} onChange={(x: number | null) => setV({ ...v, bill: x })} />
           </L.Field>
         </div>

@@ -23,15 +23,15 @@ export function buildSeed(): DB {
 
   /* ---------- Carrier Management ---------- */
   const companies = [
-    { name: 'Al-Madina Goods Transport', focalPerson: 'Haji Rafiq Ahmed', contact: '+923002145587', address: 'Plot 14, Truck Stand, Mauripur Road, Karachi', day: 2 },
+    { name: 'Al-Madina Goods Transport', focalPerson: 'Haji Rafiq Ahmed', contact: '+923002145587', address: 'Plot 14, Truck Stand, Mauripur Road, Karachi', day: 2, owned: true },
     { name: 'Karachi Haulage Services', focalPerson: 'Imran Qureshi', contact: '+923212298740', address: 'Office 6, Shershah Industrial Area, Karachi', day: 4 },
     { name: 'Bilal Logistics', focalPerson: 'Bilal Hussain', contact: '+923334410921', address: 'Near Northern Bypass, Karachi', day: 6 },
-    { name: 'Indus Freight Movers', focalPerson: 'Asif Mahmood', contact: '+923008876213', address: 'Bin Qasim Town, Port Qasim, Karachi', day: 9 },
+    { name: 'Indus Freight Movers', focalPerson: 'Asif Mahmood', contact: '+923008876213', address: 'Bin Qasim Town, Port Qasim, Karachi', day: 9, owned: true },
     { name: 'Khyber Trucking Co.', focalPerson: 'Gul Zaman', contact: '+923459012384', address: '', day: 12 },
     { name: 'Sindh Container Carriers', focalPerson: 'Waqar Memon', contact: '+923013345670', address: 'SITE Area, Hyderabad', day: 15, status: 'inactive' as Status },
   ].map((c, i) => {
     const b = base('tc' + (i + 1), c.day, c.status || 'active');
-    const rec = { ...b, name: c.name, focalPerson: c.focalPerson, contact: c.contact, address: c.address };
+    const rec = { ...b, name: c.name, focalPerson: c.focalPerson, contact: c.contact, address: c.address, owned: !!(c as { owned?: boolean }).owned };
     log('carrier', rec.id, `added trucking company ${c.name}`, b);
     if (rec.status === 'inactive') {
       rec.updatedAt = at(c.day + 5, 15, 12);
@@ -72,21 +72,21 @@ export function buildSeed(): DB {
 
   /* ---------- Commodities ---------- */
   const commodityRows: [string, string, string, string, string, 'yes' | 'no', string, Status?][] = [
-    ['Frozen Vannamei Shrimp', 'Seafood', 'Litopenaeus vannamei', '0306.17.00', 'Frozen shrimps and prawns', 'no', 'Block frozen, 6 x 2 kg cartons'],
-    ['Frozen Ribbon Fish', 'Seafood', 'Trichiurus lepturus', '0303.89.90', 'Other frozen fish, whole', 'no', ''],
-    ['Frozen Squid', 'Seafood', 'Loligo duvauceli', '0307.43.00', 'Cuttle fish and squid, frozen', 'no', ''],
-    ['Basmati Rice Super Kernel', 'Rice', 'Oryza sativa', '1006.30.10', 'Basmati rice, semi or wholly milled', 'no', 'Sortexed, 25 kg PP bags'],
-    ['IRRI-6 Long Grain Rice', 'Rice', 'Oryza sativa', '1006.30.90', 'Other semi or wholly milled rice', 'no', ''],
-    ['Fresh Kinnow Mandarin', 'Vegetables & Fruits', 'Citrus reticulata', '0805.21.00', 'Mandarins (including tangerines)', 'no', 'Reefer at +4 °C'],
-    ['Fresh Mango Sindhri', 'Vegetables & Fruits', 'Mangifera indica', '0804.50.20', 'Mangoes, fresh', 'no', ''],
-    ['Red Onion', 'Vegetables & Fruits', 'Allium cepa', '0703.10.10', 'Onions, fresh or chilled', 'no', ''],
-    ['Himalayan Pink Salt (Rock)', 'Pink Salt', '', '2501.00.90', 'Rock salt, other', 'no', ''],
-    ['Finished Cow Leather', 'Leather', '', '4107.12.00', 'Grain splits, whole hides', 'no', ''],
-    ['Guar Gum Powder', 'Guar Gum', 'Cyamopsis tetragonoloba', '1302.32.00', 'Mucilages and thickeners of guar seeds', 'no', ''],
-    ['Denatured Ethanol', 'Ethanol', 'Ethyl alcohol', '2207.20.00', 'Ethyl alcohol, denatured', 'yes', 'UN 1170, Class 3 flammable liquid'],
-    ['Whole Milk Powder', 'Dairy Products', '', '0402.21.00', 'Milk in powder, not sweetened, fat > 1.5%', 'no', ''],
-    ['Sesame Seeds', 'Crops', 'Sesamum indicum', '1207.40.00', 'Sesamum seeds', 'no', ''],
-    ['Dried Fish Maws', 'Seafood', '', '0305.71.00', 'Fish fins and maws, dried', 'no', 'No longer cleared', 'inactive'],
+    ['Frozen Vannamei Shrimp', 'Seafood', 'Litopenaeus vannamei', '0306.1700', 'Frozen shrimps and prawns', 'no', 'Block frozen, 6 x 2 kg cartons'],
+    ['Frozen Ribbon Fish', 'Seafood', 'Trichiurus lepturus', '0303.8990', 'Other frozen fish, whole', 'no', ''],
+    ['Frozen Squid', 'Seafood', 'Loligo duvauceli', '0307.4300', 'Cuttle fish and squid, frozen', 'no', ''],
+    ['Basmati Rice Super Kernel', 'Rice', 'Oryza sativa', '1006.3010', 'Basmati rice, semi or wholly milled', 'no', 'Sortexed, 25 kg PP bags'],
+    ['IRRI-6 Long Grain Rice', 'Rice', 'Oryza sativa', '1006.3090', 'Other semi or wholly milled rice', 'no', ''],
+    ['Fresh Kinnow Mandarin', 'Vegetables & Fruits', 'Citrus reticulata', '0805.2100', 'Mandarins (including tangerines)', 'no', 'Reefer at +4 °C'],
+    ['Fresh Mango Sindhri', 'Vegetables & Fruits', 'Mangifera indica', '0804.5020', 'Mangoes, fresh', 'no', ''],
+    ['Red Onion', 'Vegetables & Fruits', 'Allium cepa', '0703.1010', 'Onions, fresh or chilled', 'no', ''],
+    ['Himalayan Pink Salt (Rock)', 'Pink Salt', '', '2501.0090', 'Rock salt, other', 'no', ''],
+    ['Finished Cow Leather', 'Leather', '', '4107.1200', 'Grain splits, whole hides', 'no', ''],
+    ['Guar Gum Powder', 'Guar Gum', 'Cyamopsis tetragonoloba', '1302.3200', 'Mucilages and thickeners of guar seeds', 'no', ''],
+    ['Denatured Ethanol', 'Ethanol', 'Ethyl alcohol', '2207.2000', 'Ethyl alcohol, denatured', 'yes', 'UN 1170, Class 3 flammable liquid'],
+    ['Whole Milk Powder', 'Dairy Products', '', '0402.2100', 'Milk in powder, not sweetened, fat > 1.5%', 'no', ''],
+    ['Sesame Seeds', 'Crops', 'Sesamum indicum', '1207.4000', 'Sesamum seeds', 'no', ''],
+    ['Dried Fish Maws', 'Seafood', '', '0305.7100', 'Fish fins and maws, dried', 'no', 'No longer cleared', 'inactive'],
   ];
   const commodities = commodityRows.map(([name, category, scientificName, hsCode, hsDescription, hazardous, remarks, st], i) => {
     const b = base('cm' + (i + 1), 1 + i, st || 'active');
@@ -226,7 +226,7 @@ export function buildSeed(): DB {
     { id: 'n7', module: 'billing', icon: 'payments', message: 'Ayesha Khan recorded RCPT-000001 · PKR 40,000.00 from Mujahid Seafoods', at: at(26, 10, 5), unread: true, href: '/settlement-management/shipper-ledger/lc-lc2', moduleLabel: 'Shipper Ledger' },
   );
   return {
-    version: 3,
+    version: 4,
     companies, carriers, drivers, commodities, yards, lines, vessels, shippers, premises, lcShippers, users, roles,
     orders: ord.orders, lcProfiles: LC_PROFILES,
     billings: bill.billings, ledger: bill.ledger, payments: bill.payments,

@@ -144,16 +144,16 @@ export function BookingForm() {
   return (
     <FormPage title="Booking Info" crumbs={crumbs} backTo={`${ORDERS}/${o.id}`} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save}>
       {!st.ok ? <Blocked o={o} step="booking" reason={st.reason!} /> : <>
-        <L.FormSection icon="document" title="Booking details">
+        <L.FormSection icon="document" title="Booking Details">
           <Grid>
             <ReadOnlyF label="Order ID" value={o.orderId} />
             <Fld name="bookingNo" label="Booking No." required error={shown.bookingNo} touch={e.touch}><L.TextInput id="f-bookingNo" value={v.bookingNo} onChange={(x: string) => set({ bookingNo: x.toUpperCase() })} placeholder="From the shipping line" /></Fld>
-            <Fld name="lineId" label="Shipping line" required error={shown.lineId} touch={e.touch} hint={o.vessel ? 'Changing the line clears Vessel Info' : undefined}><L.SelectInput id="f-lineId" options={lines} value={v.lineId} onChange={(x: string) => set({ lineId: x })} placeholder="Select shipping line" /></Fld>
+            <Fld name="lineId" label="Shipping Line" required error={shown.lineId} touch={e.touch} hint={o.vessel ? 'Changing the line clears Vessel Info' : undefined}><L.SelectInput id="f-lineId" options={lines} value={v.lineId} onChange={(x: string) => set({ lineId: x })} placeholder="Select shipping line" /></Fld>
           </Grid>
           <Grid>
-            <Fld name="bookingDate" label="Booking date" required error={shown.bookingDate} touch={e.touch}><L.DatePicker id="f-bookingDate" value={v.bookingDate} onChange={(x: string) => set({ bookingDate: x })} /></Fld>
-            <Fld name="cro" label="Booking document (CRO)" touch={e.touch} hint="PDF or image"><FileSlot id="f-cro" value={v.cro} onChange={(f) => set({ cro: f })} /></Fld>
-            <Fld name="count" label="No. of containers" required error={shown.count} touch={e.touch} hint="One section per container below"><L.NumberInput id="f-count" value={v.count} onChange={setCount} min={1} max={50} stepper /></Fld>
+            <Fld name="bookingDate" label="Booking Date" required error={shown.bookingDate} touch={e.touch}><L.DatePicker id="f-bookingDate" value={v.bookingDate} onChange={(x: string) => set({ bookingDate: x })} /></Fld>
+            <Fld name="cro" label="Booking Document (CRO)" touch={e.touch} hint="PDF or image"><FileSlot id="f-cro" value={v.cro} onChange={(f) => set({ cro: f })} /></Fld>
+            <Fld name="count" label="No. of Containers" required error={shown.count} touch={e.touch} hint="One section per container below"><L.NumberInput id="f-count" value={v.count} onChange={setCount} min={1} max={50} stepper /></Fld>
           </Grid>
         </L.FormSection>
         {v.containers.map((c, i) => {
@@ -166,8 +166,8 @@ export function BookingForm() {
                 onClick={() => set({ containers: v.containers.map((x, j) => (j === 0 ? x : { ...x, yardId: c.yardId, loadingLocation: c.loadingLocation, ...(x.companyId !== c.companyId ? { companyId: c.companyId, driverId: '', carrierId: '' } : {}) })) })} /> : undefined}>
               <Grid>
                 <Fld name={k('containerNo')} label="Container No." required error={shown[k('containerNo')]} touch={e.touch}><L.TextInput id={'f-' + k('containerNo')} value={c.containerNo} onChange={(x: string) => setC(i, { containerNo: x.toUpperCase().replace(/\s/g, '').slice(0, 11) })} placeholder="e.g. MSKU1234567" /></Fld>
-                <Fld name={k('yardId')} label="Empty yard" required error={shown[k('yardId')]} touch={e.touch} hint="From Container Pickup Locations"><L.SelectInput id={'f-' + k('yardId')} options={yards} value={c.yardId} onChange={(x: string) => setC(i, { yardId: x })} placeholder="Select empty yard" /></Fld>
-                <Fld name={k('loadingLocation')} label="Loading location" required error={shown[k('loadingLocation')]} touch={e.touch} hint={o.shipperKind === 'LC' ? 'Warehouses from the exporter’s profile' : 'Premises of this shipper'}><L.SelectInput id={'f-' + k('loadingLocation')} options={locations} value={c.loadingLocation} onChange={(x: string) => setC(i, { loadingLocation: x })} placeholder={locations.length ? 'Select loading location' : 'No premises yet'} /></Fld>
+                <Fld name={k('yardId')} label="Empty Yard" required error={shown[k('yardId')]} touch={e.touch} hint="From Container Pickup Locations"><L.SelectInput id={'f-' + k('yardId')} options={yards} value={c.yardId} onChange={(x: string) => setC(i, { yardId: x })} placeholder="Select empty yard" /></Fld>
+                <Fld name={k('loadingLocation')} label="Loading Location" required error={shown[k('loadingLocation')]} touch={e.touch} hint={o.shipperKind === 'LC' ? 'Warehouses from the exporter’s profile' : 'Premises of this shipper'}><L.SelectInput id={'f-' + k('loadingLocation')} options={locations} value={c.loadingLocation} onChange={(x: string) => setC(i, { loadingLocation: x })} placeholder={locations.length ? 'Select loading location' : 'No premises yet'} /></Fld>
               </Grid>
               <Grid>
                 <Fld name={k('companyId')} label="Trucker" required error={shown[k('companyId')]} touch={e.touch}><L.SelectInput id={'f-' + k('companyId')} options={companies} value={c.companyId} onChange={(x: string) => setC(i, { companyId: x, driverId: '', carrierId: '' })} placeholder="Select trucking company" /></Fld>
@@ -219,9 +219,9 @@ export function TrackingForm() {
         return (
           <L.FormSection key={r.id} icon="container" title={`Container ${i + 1} · ${r.no}`}>
             <Grid>
-              <Fld name={k('pickupDate')} label="Pick up date" required error={shown[k('pickupDate')]} touch={e.touch} hint="Picked up from the empty yard"><L.DatePicker id={'f-' + k('pickupDate')} value={r.pickupDate} onChange={(x: string) => setR(i, { pickupDate: x })} /></Fld>
-              <Fld name={k('loadingDate')} label="Loading date" required error={shown[k('loadingDate')]} touch={e.touch}><L.DatePicker id={'f-' + k('loadingDate')} value={r.loadingDate} onChange={(x: string) => setR(i, { loadingDate: x })} /></Fld>
-              <Fld name={k('gateInDate')} label="Gate in date" required error={shown[k('gateInDate')]} touch={e.touch} hint="Entered the port / terminal gate"><L.DatePicker id={'f-' + k('gateInDate')} value={r.gateInDate} onChange={(x: string) => setR(i, { gateInDate: x })} /></Fld>
+              <Fld name={k('pickupDate')} label="Pick Up Date" required error={shown[k('pickupDate')]} touch={e.touch} hint="Picked up from the empty yard"><L.DatePicker id={'f-' + k('pickupDate')} value={r.pickupDate} onChange={(x: string) => setR(i, { pickupDate: x })} /></Fld>
+              <Fld name={k('loadingDate')} label="Loading Date" required error={shown[k('loadingDate')]} touch={e.touch}><L.DatePicker id={'f-' + k('loadingDate')} value={r.loadingDate} onChange={(x: string) => setR(i, { loadingDate: x })} /></Fld>
+              <Fld name={k('gateInDate')} label="Gate In Date" required error={shown[k('gateInDate')]} touch={e.touch} hint="Entered the port / terminal gate"><L.DatePicker id={'f-' + k('gateInDate')} value={r.gateInDate} onChange={(x: string) => setR(i, { gateInDate: x })} /></Fld>
             </Grid>
           </L.FormSection>
         );
@@ -273,21 +273,21 @@ export function VesselForm() {
     <FormPage title="Vessel Info" crumbs={crumbs} backTo={`${ORDERS}/${o.id}`} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save}
       overlays={addOpen && line ? <VesselModal line={line} onClose={() => setAddOpen(false)} onSaved={(nv) => set({ vesselId: nv.id })} /> : null}>
       {!st.ok ? <Blocked o={o} step="vessel" reason={st.reason!} /> : (
-        <L.FormSection icon="vessel" title="Vessel and voyage" actions={line ? <L.Button size="sm" variant="on-dark" icon="add" label="Add Vessel" onClick={() => setAddOpen(true)} /> : undefined}>
+        <L.FormSection icon="vessel" title="Vessel and Voyage" actions={line ? <L.Button size="sm" variant="on-dark" icon="add" label="Add Vessel" onClick={() => setAddOpen(true)} /> : undefined}>
           <Grid>
             <ReadOnlyF label="Order ID" value={o.orderId} />
-            <ReadOnlyF label="Shipping line" value={line?.name || ''} hint="From Booking Info" />
-            <Fld name="vesselId" label="Vessel name" required error={shown.vesselId} touch={e.touch} hint={vessels.length ? `Vessels registered under ${line?.name}` : 'No vessels yet — use Add Vessel'}>
+            <ReadOnlyF label="Shipping Line" value={line?.name || ''} hint="From Booking Info" />
+            <Fld name="vesselId" label="Vessel Name" required error={shown.vesselId} touch={e.touch} hint={vessels.length ? `Vessels registered under ${line?.name}` : 'No vessels yet — use Add Vessel'}>
               <L.SelectInput id="f-vesselId" options={vessels} value={v.vesselId} onChange={(x: string) => set({ vesselId: x })} placeholder="Select vessel" />
             </Fld>
           </Grid>
           <Grid>
             <Fld name="voyageNo" label="Voyage No." required error={shown.voyageNo} touch={e.touch}><L.TextInput id="f-voyageNo" value={v.voyageNo} onChange={(x: string) => set({ voyageNo: x })} placeholder="e.g. 247E" /></Fld>
-            <Fld name="cutoff" label="Cut-off date & time" required error={shown.cutoff} touch={e.touch} hint="Cargo and container deadline"><L.DatePicker id="f-cutoff" time value={v.cutoff} onChange={(x: string) => set({ cutoff: x })} /></Fld>
-            <Fld name="eta" label="ETA (estimated time of arrival)" required error={shown.eta} touch={e.touch} hint={`At ${o.destinationPort}`}><L.DatePicker id="f-eta" value={v.eta} onChange={(x: string) => set({ eta: x })} /></Fld>
+            <Fld name="cutoff" label="Cut-off Date & Time" required error={shown.cutoff} touch={e.touch} hint="Cargo and container deadline"><L.DatePicker id="f-cutoff" time value={v.cutoff} onChange={(x: string) => set({ cutoff: x })} /></Fld>
+            <Fld name="eta" label="ETA (Estimated Time of Arrival)" required error={shown.eta} touch={e.touch} hint={`At ${o.destinationPort}`}><L.DatePicker id="f-eta" value={v.eta} onChange={(x: string) => set({ eta: x })} /></Fld>
           </Grid>
           <Grid>
-            <Fld name="port" label="Port of departure" required error={shown.port} touch={e.touch}><L.SelectInput id="f-port" options={PORTS_OF_DEPARTURE} value={v.port} onChange={(x: string) => set({ port: x })} placeholder="Select port" /></Fld>
+            <Fld name="port" label="Port of Departure" required error={shown.port} touch={e.touch}><L.SelectInput id="f-port" options={PORTS_OF_DEPARTURE} value={v.port} onChange={(x: string) => set({ port: x })} placeholder="Select port" /></Fld>
             <Spacer /><Spacer />
           </Grid>
         </L.FormSection>
@@ -346,16 +346,16 @@ export function GdForm() {
         <L.FormSection icon="document" title="Goods Declaration">
           <Grid>
             <Fld name="gdNumber" label="GD Number" required error={shown.gdNumber} touch={e.touch}><L.TextInput id="f-gdNumber" value={v.gdNumber} onChange={(x: string) => set({ gdNumber: x })} placeholder="e.g. KPAF-EX-118204" /></Fld>
-            <Fld name="gdDate" label="GD submission date" required error={shown.gdDate} touch={e.touch}><L.DatePicker id="f-gdDate" value={v.gdDate} onChange={(x: string) => set({ gdDate: x })} /></Fld>
+            <Fld name="gdDate" label="GD Submission Date" required error={shown.gdDate} touch={e.touch}><L.DatePicker id="f-gdDate" value={v.gdDate} onChange={(x: string) => set({ gdDate: x })} /></Fld>
             <Fld name="sdNumber" label="SD Number" touch={e.touch}><L.TextInput id="f-sdNumber" value={v.sdNumber} onChange={(x: string) => set({ sdNumber: x })} placeholder="Shipping declaration no." /></Fld>
           </Grid>
           <Grid>
             <Fld name="blNumber" label="BL Number" required error={shown.blNumber} touch={e.touch}><L.TextInput id="f-blNumber" value={v.blNumber} onChange={(x: string) => set({ blNumber: x })} placeholder="Bill of lading no." /></Fld>
-            <Fld name="exportValue" label="Export value (USD)" required error={shown.exportValue} touch={e.touch}><L.AmountInput id="f-exportValue" currency="USD" value={v.exportValue} onChange={(x: number | null) => set({ exportValue: x })} placeholder="0.00" /></Fld>
-            <Fld name="blDoc" label="BL document" required error={shown.blDoc} touch={e.touch}><FileSlot id="f-blDoc" value={v.blDoc} onChange={(f) => set({ blDoc: f })} invalid={!!shown.blDoc} /></Fld>
+            <Fld name="exportValue" label="Export Value (USD)" required error={shown.exportValue} touch={e.touch}><L.AmountInput id="f-exportValue" currency="USD" value={v.exportValue} onChange={(x: number | null) => set({ exportValue: x })} placeholder="0.00" /></Fld>
+            <Fld name="blDoc" label="BL Document" required error={shown.blDoc} touch={e.touch}><FileSlot id="f-blDoc" value={v.blDoc} onChange={(f) => set({ blDoc: f })} invalid={!!shown.blDoc} /></Fld>
           </Grid>
         </L.FormSection>
-        <L.FormSection icon="sync" title="From the exporter’s workspace"
+        <L.FormSection icon="sync" title="From the Exporter’s Workspace"
           actions={<L.Button size="sm" variant="on-dark" icon="refresh" label={shared ? 'Fetch again' : 'Fetch from exporter'} loading={fetching} onClick={fetchAgain} />}>
           <Grid>
             {fetched('Total gross weight (kg)', shared ? kg(ex?.totalGross) : '')}
@@ -371,8 +371,8 @@ export function GdForm() {
             selectable={false}
             density="single"
             columns={[
-              { id: 'no', label: 'Container No.' }, { id: 'seal', label: 'Seal #' }, { id: 'gross', label: 'Gross weight', align: 'right' },
-              { id: 'net', label: 'Net weight', align: 'right' }, { id: 'tare', label: 'Tare weight', align: 'right' }, { id: 'temp', label: 'Temperature' },
+              { id: 'no', label: 'Container No.' }, { id: 'seal', label: 'Seal #' }, { id: 'gross', label: 'Gross Weight', align: 'right' },
+              { id: 'net', label: 'Net Weight', align: 'right' }, { id: 'tare', label: 'Tare Weight', align: 'right' }, { id: 'temp', label: 'Temperature' },
             ]}
             rows={o.containers.map((c) => { const x = ex?.containers[c.containerNo]; return { id: c.id, no: c.containerNo, seal: x?.seal || '—', gross: x ? kg(x.gross) : '—', net: x ? kg(x.net) : '—', tare: x ? kg(x.tare) : '—', temp: x?.temperature || '—' }; })}
           />

@@ -14,10 +14,10 @@ import { NotFound } from './common';
 const TITLE = 'Commodities';
 const MOD = 'commodity';
 const crumbs = (extra: { label: string; href?: string }[] = []) => [HOME, { label: TITLE, href: P.commodities }, ...extra];
-const HS = /^\d{4}\.\d{2}\.\d{2}$/;
+const HS = /^\d{4}\.\d{4}$/;
 export const maskHs = (v: string) => {
   const d = (v || '').replace(/\D/g, '').slice(0, 8);
-  return d.length <= 4 ? d : d.length <= 6 ? d.slice(0, 4) + '.' + d.slice(4) : d.slice(0, 4) + '.' + d.slice(4, 6) + '.' + d.slice(6);
+  return d.length <= 4 ? d : d.slice(0, 4) + '.' + d.slice(4);
 };
 const hazardTag = (h: string) => (h === 'yes' ? <L.Tag label="Hazardous" kind="carrier" /> : <L.Tag label="No" variant="gray" />);
 
@@ -71,11 +71,11 @@ function CommodityList() {
             { id: 'hazardous', label: 'Hazardous', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
           ],
           columns: [
-            { id: 'name', label: 'Commodity name', type: 'link', priority: 'high', sticky: 'start', minWidth: 220, locked: true, href: (r: Row) => `${P.commodities}/${r.id}` },
+            { id: 'name', label: 'Commodity Name', type: 'link', priority: 'high', sticky: 'start', minWidth: 220, locked: true, href: (r: Row) => `${P.commodities}/${r.id}` },
             { id: 'category', label: 'Category', priority: 'high', render: (r: Row) => <L.Tag label={r.category} variant="outline" color="teal" /> },
-            { id: 'hs', label: 'HS code', priority: 'high' },
-            { id: 'hsDesc', label: 'HS code description', priority: 'low', minWidth: 220 },
-            { id: 'scientific', label: 'Scientific name', priority: 'low' },
+            { id: 'hs', label: 'HS Code', priority: 'high' },
+            { id: 'hsDesc', label: 'HS Code Description', priority: 'low', minWidth: 220 },
+            { id: 'scientific', label: 'Scientific Name', priority: 'low' },
             { id: 'hazardous', label: 'Hazardous', priority: 'medium', render: (r: Row) => hazardTag(r.hazardous) },
             { id: 'status', label: 'Status', priority: 'high', sticky: 'end', width: 160, locked: true, render: statusCell<Row>((r) => ({ status: r.status }), actions, onAction) },
           ],
@@ -88,7 +88,7 @@ function CommodityList() {
 }
 
 type CForm = { name: string; category: string; scientificName: string; hsCode: string; hsDescription: string; hazardous: string; remarks: string; status: string };
-const LABELS = { name: 'Commodity name', category: 'Category', scientificName: 'Scientific name', hsCode: 'HS code', hsDescription: 'HS code description', hazardous: 'Hazardous material', remarks: 'Remarks', status: 'Status' };
+const LABELS = { name: 'Commodity Name', category: 'Category', scientificName: 'Scientific Name', hsCode: 'HS Code', hsDescription: 'HS Code Description', hazardous: 'Hazardous Material', remarks: 'Remarks', status: 'Status' };
 
 function CommodityForm() {
   const { id } = useParams();
@@ -102,7 +102,7 @@ function CommodityForm() {
     (v) => ({
       name: req(v.name, 'Enter the commodity name'),
       category: req(v.category, 'Select a category'),
-      hsCode: v.hsCode && !HS.test(v.hsCode) ? 'Enter the HS code as 0000.00.00, for example 0306.17.00' : undefined,
+      hsCode: v.hsCode && !HS.test(v.hsCode) ? 'Enter the HS code as 0000.0000, for example 0306.1700' : undefined,
     }),
   );
   if (id && !ex) return <NotFound module={TITLE} href={P.commodities} />;
@@ -130,24 +130,20 @@ function CommodityForm() {
   const title = ex ? 'Edit Commodity' : 'Add Commodity';
   return (
     <FormPage title={title} crumbs={crumbs(ex ? [{ label: ex.name, href: `${P.commodities}/${ex.id}` }, { label: 'Edit' }] : [{ label: title }])} backTo={ex ? `${P.commodities}/${ex.id}` : P.commodities} dirty={form.dirty} saving={saving} onSave={save}>
-      <L.FormSection icon="inventory" title="Commodity details">
+      <L.FormSection icon="inventory" title="Commodity Details">
         <Grid>
-          <F form={form} name="name" label="Commodity name" required hint="Doesn’t have to be unique"><L.TextInput placeholder="e.g. Frozen Vannamei Shrimp" /></F>
+          <F form={form} name="name" label="Commodity Name" required hint="Doesn’t have to be unique"><L.TextInput placeholder="e.g. Frozen Vannamei Shrimp" /></F>
           <F form={form} name="category" label="Category" required><L.SelectInput placeholder="Select category" options={COMMODITY_CATEGORIES} /></F>
-          <F form={form} name="scientificName" label="Scientific name"><L.TextInput placeholder="e.g. Litopenaeus vannamei" /></F>
+          <F form={form} name="scientificName" label="Scientific Name"><L.TextInput placeholder="e.g. Litopenaeus vannamei" /></F>
         </Grid>
         <Grid>
-          <F form={form} name="hsCode" label="HS code" hint="Format 0000.00.00"><HsInput /></F>
-          <F form={form} name="hsDescription" label="HS code description" span={2}><L.TextInput placeholder="Tariff description" /></F>
+          <F form={form} name="hsCode" label="HS Code" hint="Format 0000.0000"><HsInput /></F>
+          <F form={form} name="hsDescription" label="HS Code Description" span={2}><L.TextInput placeholder="Tariff description" /></F>
         </Grid>
         <Grid>
-          <div className="ca-field"><L.Field label="Hazardous material" required><L.RadioGroup direction="row" value={form.values.hazardous} onChange={form.set('hazardous')} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} ariaLabel="Hazardous material" /></L.Field></div>
+          <div className="ca-field"><L.Field label="Hazardous Material" required><L.RadioGroup direction="row" value={form.values.hazardous} onChange={form.set('hazardous')} options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]} ariaLabel="Hazardous material" /></L.Field></div>
           <StatusF form={form} />
-          <Spacer />
-        </Grid>
-        <Grid>
-          <F form={form} name="remarks" label="Remarks" span={2}><L.TextArea placeholder="Free notes" rows={3} /></F>
-          <Spacer />
+          <F form={form} name="remarks" label="Remarks"><L.TextInput placeholder="Free notes" /></F>
         </Grid>
       </L.FormSection>
     </FormPage>
@@ -155,7 +151,7 @@ function CommodityForm() {
 }
 
 export function HsInput(props: { value?: string; onChange?: (v: string) => void; id?: string; invalid?: boolean; describedBy?: string }) {
-  return <L.TextInput {...props} inputMode="numeric" placeholder="0000.00.00" onChange={(v: string) => props.onChange?.(maskHs(v))} />;
+  return <L.TextInput {...props} inputMode="numeric" placeholder="0000.0000" onChange={(v: string) => props.onChange?.(maskHs(v))} />;
 }
 
 function CommodityPage() {
@@ -172,14 +168,14 @@ function CommodityPage() {
       status={{ status: c.status }}
       actions={recordActions({ active: c.status === 'active', onToggle: () => t.ask(c), onActivity: () => nav(`${P.commodities}/${c.id}/activity`), onEdit: () => nav(`${P.commodities}/${c.id}/edit`) })}
       tabs={[{
-        id: 'details', label: 'Commodity details',
+        id: 'details', label: 'Commodity Details',
         content: <DetailsGrid items={[
-          { label: 'Commodity name', value: c.name },
+          { label: 'Commodity Name', value: c.name },
           { label: 'Category', value: <L.Tag label={c.category} variant="outline" color="teal" /> },
-          { label: 'Scientific name', value: c.scientificName ? <i>{c.scientificName}</i> : '' },
-          { label: 'HS code', value: c.hsCode },
-          { label: 'HS code description', value: c.hsDescription, span: 2 },
-          { label: 'Hazardous material', value: hazardTag(c.hazardous) },
+          { label: 'Scientific Name', value: c.scientificName ? <i>{c.scientificName}</i> : '' },
+          { label: 'HS Code', value: c.hsCode },
+          { label: 'HS Code Description', value: c.hsDescription, span: 2 },
+          { label: 'Hazardous Material', value: hazardTag(c.hazardous) },
           { label: 'Status', value: <L.StatusBadge status={c.status} /> },
           { label: 'Remarks', value: c.remarks },
           ...auditItems(c),

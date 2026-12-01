@@ -44,16 +44,27 @@ function ShipperList() {
   const db = useDb();
   const nav = useNavigate();
   const t = useToggle();
-  const rows = db.shippers.map((s) => ({
-    id: s.id, status: s.status, name: s.name, shipperId: s.shipperId, code: s.code, city: s.city, ntn: s.ntn, focal: s.focalPerson,
-    mobile: fmtPhone(s.focalMobile), email: s.email, premises: db.premises.filter((p) => p.shipperId === s.id).length, rec: s,
-  }));
+  const rows = [
+    ...db.shippers.map((s) => ({
+      id: s.id, kind: 'NLC' as const, status: s.status, name: s.name, shipperId: s.shipperId, code: s.code, city: s.city, ntn: s.ntn, focal: s.focalPerson,
+      mobile: fmtPhone(s.focalMobile), email: s.email, premises: db.premises.filter((p) => p.shipperId === s.id).length as number | null, rec: s as Shipper | null,
+    })),
+    // Associated Shippers: Levotrade Shippers (LC) linked to this agent through Associate Agent.
+    ...db.lcShippers.map((s) => ({
+      id: s.id, kind: 'LC' as const, status: 'active', name: s.name, shipperId: s.code, code: s.code, city: s.city, ntn: s.ntn, focal: db.lcProfiles?.[s.id]?.signatory || '',
+      mobile: '', email: s.email, premises: null as number | null, rec: null as Shipper | null,
+    })),
+  ];
+  const own = rows.filter((r) => r.kind === 'NLC');
+  const assoc = rows.filter((r) => r.kind === 'LC');
   type Row = (typeof rows)[number];
-  const actions = (r: Row): RowAction[] => [
+  const actions = (r: Row): RowAction[] => r.kind === 'LC' ? [
+    { id: 'orders', label: 'View Orders', icon: 'inventory_2' }, { id: 'ledger', label: 'Shipper Ledger', icon: 'account_balance' },
+  ] : [
     { id: 'view', label: 'View', icon: 'visibility' }, { id: 'edit', label: 'Edit', icon: 'edit' }, { id: 'premises', label: 'Premises', icon: 'location_on' }, { id: 'sep', label: '', separator: true },
     r.status === 'active' ? { id: 'toggle', label: 'Deactivate', icon: 'block', danger: true } : { id: 'toggle', label: 'Activate', icon: 'toggle_on' },
   ];
-  const onAction = (r: Row, a: string) => (a === 'view' ? nav(`${P.shippers}/${r.id}`) : a === 'edit' ? nav(`${P.shippers}/${r.id}/edit`) : a === 'premises' ? nav(`${P.shippers}/${r.id}?tab=premises`) : t.ask(r.rec));
+  const onAction = (r: Row, a: string) => (a === 'orders' ? nav(`/orders/shipper/lc-${r.id}`) : a === 'ledger' ? nav(`/settlement-management/shipper-ledger/lc-${r.id}`) : a === 'view' ? nav(`${P.shippers}/${r.id}`) : a === 'edit' ? nav(`${P.shippers}/${r.id}/edit`) : a === 'premises' ? nav(`${P.shippers}/${r.id}?tab=premises`) : t.ask(r.rec!));
   const cities = Array.from(new Set(db.shippers.map((s) => s.city).filter(Boolean))).sort();
   return (
     <>
@@ -64,22 +75,33 @@ function ShipperList() {
         activityHref={`${P.shippers}/activity`}
         actions={[
           <ExportButton key="ex" fileName="shippers" headers={['Shipper ID', 'Code', 'Shipper name', 'NTN', 'City', 'Focal person', 'Mobile', 'Email', 'Premises', 'Status']}
-            rows={() => rows.map((r) => [r.shipperId, r.code, r.name, r.ntn, r.city, r.focal, r.mobile, r.email, r.premises, statusLabel(r.status)])} />,
+            rows={() => own.map((r) => [r.shipperId, r.code, r.name, r.ntn, r.city, r.focal, r.mobile, r.email, r.premises ?? 0, statusLabel(r.status)])} />,
           <L.Button key="add" variant="primary" icon="add" label="Add Shipper" onClick={() => nav(`${P.shippers}/new`)} />,
         ]}
         table={{
           rows,
-          tabs: STATUS_TABS(rows),
+          tabs: [
+            { id: 'all', label: 'All', count: own.length, filter: (r: Row) => r.kind === 'NLC' },
+            { id: 'active', label: 'Active', count: own.filter((r) => r.status === 'active').length, filter: (r: Row) => r.kind === 'NLC' && r.status === 'active' },
+            { id: 'inactive', label: 'Inactive', count: own.filter((r) => r.status === 'inactive').length, filter: (r: Row) => r.kind === 'NLC' && r.status === 'inactive' },
+            { id: 'associated', label: 'Associated Shippers', count: assoc.length, filter: (r: Row) => r.kind === 'LC' },
+          ],
           searchPlaceholder: 'Search shipper, code, ID or NTN',
           filters: [{ id: 'city', label: 'City', options: cities.map((c) => ({ value: c, label: c })) }],
           columns: [
-            { id: 'name', label: 'Shipper name', type: 'link', priority: 'high', sticky: 'start', minWidth: 230, locked: true, href: (r: Row) => `${P.shippers}/${r.id}` },
-            { id: 'shipperId', label: 'Shipper ID', priority: 'high' },
+            {
+              id: 'name', label: 'Shipper Name', priority: 'high', sticky: 'start', minWidth: 230, locked: true,
+              render: (r: Row) => <a className="lt-link type-table-cell" href={r.kind === 'LC' ? `/orders/shipper/lc-${r.id}` : `${P.shippers}/${r.id}`}>{r.name}</a>,
+            },
+            {
+              id: 'shipperId', label: 'Shipper ID', priority: 'high',
+              render: (r: Row) => (r.kind === 'LC' ? <span className="ca-initials" title={`${r.name} (LC)`}>{r.code}</span> : <span className="type-table-cell">{r.shipperId}</span>),
+            },
             { id: 'code', label: 'Code', priority: 'medium', render: (r: Row) => <L.Tag label={r.code} variant="gray" /> },
             { id: 'ntn', label: 'NTN', priority: 'medium' },
             { id: 'city', label: 'City', priority: 'medium' },
-            { id: 'focal', label: 'Focal person', priority: 'low' },
-            { id: 'premises', label: 'Premises', type: 'number', align: 'right', priority: 'low' },
+            { id: 'focal', label: 'Focal Person', priority: 'low' },
+            { id: 'premises', label: 'Premises', align: 'right', priority: 'low', render: (r: Row) => (r.premises === null ? <span className="ca-muted">—</span> : <span className="type-table-cell">{r.premises}</span>) },
             { id: 'status', label: 'Status', priority: 'high', sticky: 'end', width: 160, locked: true, render: statusCell<Row>((r) => ({ status: r.status }), actions, onAction) },
           ],
         }}
@@ -134,8 +156,8 @@ type SForm = {
   logo: Upload | null; letterhead: Upload | null; signature: Upload | null;
 };
 const LABELS = {
-  name: 'Shipper name', businessType: 'Business type', ntn: 'Tax / NTN number', strn: 'STRN', status: 'Status', country: 'Country', city: 'City', address: 'Complete address',
-  landline: 'Landline number', email: 'Email address', focalPerson: 'Focal person name', focalMobile: 'Focal person mobile', signatoryName: 'Authorized signatory name', signatoryCnic: 'Signatory CNIC / ID',
+  name: 'Shipper Name', businessType: 'Business Type', ntn: 'Tax / NTN Number', strn: 'STRN', status: 'Status', country: 'Country', city: 'City', address: 'Complete Address',
+  landline: 'Landline Number', email: 'Email Address', focalPerson: 'Focal Person Name', focalMobile: 'Focal Person Mobile', signatoryName: 'Authorized Signatory Name', signatoryCnic: 'Signatory CNIC / ID',
 };
 
 function ShipperForm() {
@@ -204,43 +226,43 @@ function ShipperForm() {
   const title = ex ? 'Edit Shipper' : 'Add Shipper';
   return (
     <FormPage title={title} crumbs={crumbs(ex ? [{ label: ex.name, href: `${P.shippers}/${ex.id}` }, { label: 'Edit' }] : [{ label: title }])} backTo={ex ? `${P.shippers}/${ex.id}` : P.shippers} dirty={form.dirty} saving={saving} onSave={save}>
-      <L.FormSection icon="company" title="Business details">
+      <L.FormSection icon="company" title="Business Details">
         <Grid>
           {ex ? <ReadOnlyF label="Shipper ID" value={ex.shipperId} hint="Generated by the system" /> : null}
-          {ex ? <ReadOnlyF label="3-character code" value={ex.code} hint="Can’t be changed after saving" />
-            : <F form={form} name="code" label="3-character code" required hint="Three letters, unique across Levotrade"><CodeText placeholder="e.g. ABC" maxLength={3} lettersOnly /></F>}
-          <F form={form} name="name" label="Shipper name" required><L.TextInput placeholder="Legal or trading name" /></F>
-          {ex ? null : <F form={form} name="businessType" label="Business type" required><L.SelectInput options={['Exporter']} placeholder="Select business type" /></F>}
+          {ex ? <ReadOnlyF label="3-Character Code" value={ex.code} hint="Can’t be changed after saving" />
+            : <F form={form} name="code" label="3-Character Code" required hint="Three letters, unique across Levotrade"><CodeText placeholder="e.g. ABC" maxLength={3} lettersOnly /></F>}
+          <F form={form} name="name" label="Shipper Name" required><L.TextInput placeholder="Legal or trading name" /></F>
+          {ex ? null : <F form={form} name="businessType" label="Business Type" required><L.SelectInput options={['Exporter']} placeholder="Select business type" /></F>}
         </Grid>
         <Grid>
-          {ex ? <F form={form} name="businessType" label="Business type" required><L.SelectInput options={['Exporter']} placeholder="Select business type" /></F> : null}
-          <F form={form} name="ntn" label="Tax / NTN number" required hint="Exactly 10 characters"><L.TextInput placeholder="e.g. 4210157-89" maxLength={10} /></F>
+          {ex ? <F form={form} name="businessType" label="Business Type" required><L.SelectInput options={['Exporter']} placeholder="Select business type" /></F> : null}
+          <F form={form} name="ntn" label="Tax / NTN Number" required hint="Exactly 10 characters"><L.TextInput placeholder="e.g. 4210157-89" maxLength={10} /></F>
           <F form={form} name="strn" label="STRN"><L.TextInput placeholder="Sales tax registration number" /></F>
           {ex ? null : <StatusF form={form} />}
         </Grid>
         {ex ? <Grid><StatusF form={form} /><Spacer /><Spacer /></Grid> : null}
       </L.FormSection>
 
-      <L.FormSection icon="location" title="Contact and address">
+      <L.FormSection icon="location" title="Contact &amp; Address">
         <Grid>
           <F form={form} name="country" label="Country"><L.SelectInput options={COUNTRIES} placeholder="Select country" /></F>
           <F form={form} name="city" label="City"><L.SelectInput options={form.values.country === 'Pakistan' ? PK_CITIES : ['Dubai', 'Shanghai', 'London', 'New York']} placeholder="Select city" /></F>
-          <F form={form} name="landline" label="Landline number"><PkPhone placeholder="+92 21 12345678" /></F>
+          <F form={form} name="landline" label="Landline Number"><PkPhone placeholder="+92 21 12345678" /></F>
         </Grid>
         <Grid>
-          <F form={form} name="address" label="Complete address" span={2}><L.TextInput placeholder="Registered address" /></F>
-          <F form={form} name="email" label="Email address"><L.TextInput type="email" placeholder="accounts@company.com" /></F>
+          <F form={form} name="address" label="Complete Address" span={2}><L.TextInput placeholder="Registered address" /></F>
+          <F form={form} name="email" label="Email Address"><L.TextInput type="email" placeholder="accounts@company.com" /></F>
         </Grid>
       </L.FormSection>
 
-      <L.FormSection icon="person" title="Personnel">
+      <L.FormSection icon="person" title="Point of Contact">
         <Grid>
-          <F form={form} name="focalPerson" label="Focal person name"><L.TextInput placeholder="Day-to-day contact" /></F>
-          <F form={form} name="focalMobile" label="Focal person mobile number"><PkPhone placeholder="+92 300 1234567" /></F>
+          <F form={form} name="focalPerson" label="Focal Person Name"><L.TextInput placeholder="Day-to-day contact" /></F>
+          <F form={form} name="focalMobile" label="Focal Person Mobile Number"><PkPhone placeholder="+92 300 1234567" /></F>
           <Spacer />
         </Grid>
         <Grid>
-          <F form={form} name="signatoryName" label="Authorized signatory name"><L.TextInput placeholder="Person who signs for the shipper" /></F>
+          <F form={form} name="signatoryName" label="Authorized Signatory Name"><L.TextInput placeholder="Person who signs for the shipper" /></F>
           <F form={form} name="signatoryCnic" label="Signatory CNIC / ID"><CnicInput /></F>
           <Spacer />
         </Grid>
@@ -248,7 +270,7 @@ function ShipperForm() {
 
       <L.FormSection icon="attachment" title="Uploads">
         <Grid>
-          <UploadSlot title="Company logo" caption="PNG, JPG or SVG · up to 2 MB" accept="image/*" value={form.values.logo} onChange={form.set('logo')} />
+          <UploadSlot title="Company Logo" caption="PNG, JPG or SVG · up to 2 MB" accept="image/*" value={form.values.logo} onChange={form.set('logo')} />
           <UploadSlot title="Letterhead" caption="PDF, PNG or JPG · up to 2 MB" accept="image/*,.pdf" value={form.values.letterhead} onChange={form.set('letterhead')} />
           <UploadSlot title="Signature" caption="PNG or JPG on white · up to 2 MB" accept="image/*" value={form.values.signature} onChange={form.set('signature')} />
         </Grid>
@@ -287,42 +309,37 @@ function ShipperPage() {
       actions={recordActions({ active: s.status === 'active', onToggle: () => t.ask(s), onActivity: () => nav(`${P.shippers}/${s.id}/activity`), onEdit: () => nav(`${P.shippers}/${s.id}/edit`) })}
       tabs={[
         {
-          id: 'details', label: 'Business details',
+          id: 'details', label: 'Business Details',
           content: <DetailsGrid items={[
             { label: 'Shipper ID', value: <L.CopyText value={s.shipperId} /> },
-            { label: '3-character code', value: <L.Tag label={s.code} variant="gray" /> },
-            { label: 'Shipper type', value: 'My Shipper (NLC)' },
-            { label: 'Shipper name', value: s.name },
-            { label: 'Business type', value: s.businessType },
-            { label: 'Status', value: <L.StatusBadge status={s.status} /> },
-            { label: 'Tax / NTN number', value: s.ntn },
+            { label: '3-Character Code', value: <L.Tag label={s.code} variant="gray" /> },
+            { label: 'Shipper Type', value: 'My Shipper (NLC)' },
+            { label: 'Shipper Name', value: s.name },
+            { label: 'Business Type', value: s.businessType },
+            { label: 'Tax / NTN Number', value: s.ntn },
             { label: 'STRN', value: s.strn },
-            { label: 'Country', value: s.country, flag: FLAG[s.country] },
-            { label: 'City', value: s.city },
-            { label: 'Complete address', value: s.address, span: 2 },
-            { label: 'Landline number', value: fmtPhone(s.landline) },
-            { label: 'Email address', value: s.email },
-            { label: 'Premises', value: String(premises.length) },
-            { label: 'Focal person name', value: s.focalPerson },
-            { label: 'Focal person mobile', value: fmtPhone(s.focalMobile) },
-            { label: 'Authorized signatory', value: s.signatoryName ? `${s.signatoryName}${s.signatoryCnic ? ' · ' + s.signatoryCnic : ''}` : '' },
+            { label: 'Status', value: <L.StatusBadge status={s.status} /> },
             ...auditItems(s),
           ]} />,
         },
         {
-          id: 'premises', label: 'Premises', count: premises.length,
-          actions: [{ icon: 'add', label: 'Add Premises', onClick: () => setModal({ open: true }) }],
-          content: (
-            <L.DataTableCard selectable={false} pageSize={10} rows={rows} tabs={STATUS_TABS(rows)} searchPlaceholder="Search premises, city or address"
-              columns={[
-                { id: 'title', label: 'Premises title', priority: 'high', minWidth: 220 },
-                { id: 'city', label: 'City', priority: 'high' },
-                { id: 'address', label: 'Complete address', priority: 'medium', minWidth: 280 },
-                { id: 'status', label: 'Status', sticky: 'end', width: 160, render: statusCell<R>((r) => ({ status: r.status }), () => [{ id: 'edit', label: 'Edit', icon: 'edit' }], (r) => setModal({ open: true, rec: r.rec })) },
-              ]}
-              empty={<L.EmptyState icon="location_on" title="No premises yet" description="Add the places where cargo is loaded. They appear as Loading Location in Booking Info." action={{ label: 'Add Premises', icon: 'add', onClick: () => setModal({ open: true }) }} />}
-            />
-          ),
+          id: 'contact', label: 'Contact & Address',
+          content: <DetailsGrid items={[
+            { label: 'Country', value: s.country, flag: FLAG[s.country] },
+            { label: 'City', value: s.city },
+            { label: 'Complete Address', value: s.address, span: 2 },
+            { label: 'Landline Number', value: fmtPhone(s.landline) },
+            { label: 'Email Address', value: s.email },
+          ]} />,
+        },
+        {
+          id: 'poc', label: 'Point of Contact',
+          content: <DetailsGrid items={[
+            { label: 'Focal Person Name', value: s.focalPerson },
+            { label: 'Focal Person Mobile Number', value: fmtPhone(s.focalMobile) },
+            { label: 'Authorized Signatory Name', value: s.signatoryName },
+            { label: 'Signatory CNIC / ID', value: s.signatoryCnic },
+          ]} />,
         },
         {
           id: 'uploads', label: 'Uploads', count: files.length,
@@ -336,6 +353,21 @@ function ShipperPage() {
             </div>
           ) : (
             <L.EmptyState icon="upload_file" title="No uploads yet" description="Add the company logo, letterhead and signature from Edit." action={{ label: 'Edit Shipper', icon: 'edit', onClick: () => nav(`${P.shippers}/${s.id}/edit`) }} />
+          ),
+        },
+        {
+          id: 'premises', label: 'Premises', count: premises.length,
+          actions: [{ icon: 'add', label: 'Add Premises', onClick: () => setModal({ open: true }) }],
+          content: (
+            <L.DataTableCard selectable={false} pageSize={10} rows={rows} tabs={STATUS_TABS(rows)} searchPlaceholder="Search premises, city or address"
+              columns={[
+                { id: 'title', label: 'Premises Title', priority: 'high', minWidth: 220 },
+                { id: 'city', label: 'City', priority: 'high' },
+                { id: 'address', label: 'Complete Address', priority: 'medium', minWidth: 280 },
+                { id: 'status', label: 'Status', sticky: 'end', width: 160, render: statusCell<R>((r) => ({ status: r.status }), () => [{ id: 'edit', label: 'Edit', icon: 'edit' }], (r) => setModal({ open: true, rec: r.rec })) },
+              ]}
+              empty={<L.EmptyState icon="location_on" title="No premises yet" description="Add the places where cargo is loaded. They appear as Loading Location in Booking Info." action={{ label: 'Add Premises', icon: 'add', onClick: () => setModal({ open: true }) }} />}
+            />
           ),
         },
       ]}
@@ -379,11 +411,11 @@ function PremisesModal({ shipper, rec, onClose }: { shipper: Shipper; rec?: Prem
   return (
     <ModalForm open title={rec ? 'Edit Premises' : 'Add Premises'} description={shipper.name} dirty={form.dirty} saving={saving} onClose={onClose} onSave={save}>
       <Grid popup>
-        <F form={form} name="title" label="Premises title" required><L.TextInput placeholder="e.g. Korangi Cold Store" /></F>
+        <F form={form} name="title" label="Premises Title" required><L.TextInput placeholder="e.g. Korangi Cold Store" /></F>
         <F form={form} name="city" label="City" required><L.SelectInput options={PK_CITIES} placeholder="Select city" /></F>
       </Grid>
       <Grid popup>
-        <F form={form} name="address" label="Complete address" required span={2}><L.TextInput placeholder="Pickup or delivery address" /></F>
+        <F form={form} name="address" label="Complete Address" required span={2}><L.TextInput placeholder="Pickup or delivery address" /></F>
       </Grid>
       <Grid popup>
         <StatusF form={form} />

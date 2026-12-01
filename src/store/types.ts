@@ -14,6 +14,8 @@ export interface TruckingCompany extends Base {
   focalPerson: string;
   contact: string;
   address: string;
+  /** Owned by this Clearance Agent (shows an "Owned" tag). */
+  owned?: boolean;
 }
 export type CarrierType = '20ft' | '40ft';
 export interface Carrier extends Base {

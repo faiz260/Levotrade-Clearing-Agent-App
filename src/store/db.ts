@@ -7,7 +7,7 @@ import { uid } from '../lib/format';
 /* Seeded in-memory store, persisted to localStorage (one copy per browser). */
 const KEY = 'levotrade-ca-demo';
 const SESSION_KEY = 'levotrade-ca-session';
-const VERSION = 3;
+const VERSION = 4;
 
 function load(): DB {
   try {
@@ -15,8 +15,9 @@ function load(): DB {
     if (raw) {
       const parsed = JSON.parse(raw) as DB;
       if (parsed.version === VERSION) return parsed;
-      if (parsed.version === 2) return migrate2to3(parsed);
-      if (parsed.version === 1) return migrate2to3(migrate1to2(parsed));
+      if (parsed.version === 3) return migrate3to4(parsed);
+      if (parsed.version === 2) return migrate3to4(migrate2to3(parsed));
+      if (parsed.version === 1) return migrate3to4(migrate2to3(migrate1to2(parsed)));
     }
   } catch {
     /* fall through to seed */
@@ -56,6 +57,13 @@ function migrate2to3(old: DB): DB {
     notifications: [...fresh.notifications.filter((n) => n.moduleLabel === 'Shipper Ledger'), ...old.notifications],
     counters: { ...old.counters, receiptSeq: fresh.counters.receiptSeq },
   };
+}
+
+/** v3 → v4: trucking companies get the Owned flag (seeded companies keep the demo values). */
+function migrate3to4(old: DB): DB {
+  const fresh = buildSeed();
+  const hs = (v: string) => { const d = (v || '').replace(/\D/g, ''); return d.length > 4 ? `${d.slice(0, 4)}.${d.slice(4, 8)}` : v; };
+  return { ...old, version: 4, commodities: old.commodities.map((c) => ({ ...c, hsCode: hs(c.hsCode) })), companies: old.companies.map((c) => (c.owned === undefined ? { ...c, owned: !!fresh.companies.find((f) => f.id === c.id)?.owned } : c)) };
 }
 
 let state: DB = load();
