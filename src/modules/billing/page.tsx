@@ -129,7 +129,7 @@ function BillingEditor({ orderId }: { orderId: string }) {
   const line = db.lines.find((l) => l.id === o.booking?.lineId);
   const vessel = db.vessels.find((v) => v.id === o.vessel?.vesselId);
   const carriers = Array.from(new Set(o.containers.map((c) => db.companies.find((x) => x.id === c.companyId)?.name).filter(Boolean)));
-  const commodity = o.shipperKind === 'NLC' ? o.commodityIds.map((c) => db.commodities.find((x) => x.id === c)?.name).filter(Boolean).join(', ') : o.commodityCategory;
+  const commodity = o.commodityCategory;
   const summary = (
     <L.DetailsCard title="Order Summary" icon="inventory_2" columns={4} items={[
       { label: 'Shipper', value: <a className="ca-link" href={`${LEDGER}/${shipperRef(o.shipperKind, o.shipperId)}`}>{shipper?.name} ({o.shipperKind})</a> },

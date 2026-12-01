@@ -95,9 +95,8 @@ function ShipperList() {
             },
             {
               id: 'shipperId', label: 'Shipper ID', priority: 'high',
-              render: (r: Row) => (r.kind === 'LC' ? <span className="ca-initials" title={`${r.name} (LC)`}>{r.code}</span> : <span className="type-table-cell">{r.shipperId}</span>),
+              render: (r: Row) => <span title={r.kind === 'LC' ? `${r.name} · Levotrade Shipper (LC)` : r.shipperId}><L.Tag label={r.code} variant="gray" /></span>,
             },
-            { id: 'code', label: 'Code', priority: 'medium', render: (r: Row) => <L.Tag label={r.code} variant="gray" /> },
             { id: 'ntn', label: 'NTN', priority: 'medium' },
             { id: 'city', label: 'City', priority: 'medium' },
             { id: 'focal', label: 'Focal Person', priority: 'low' },

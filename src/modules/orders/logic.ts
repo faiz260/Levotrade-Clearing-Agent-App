@@ -40,6 +40,15 @@ export const stageBadge = (s: Stage) => {
   return { status: s === 'pending' ? 'pending' : s === 'completed' ? 'active' : 'draft', label: m.label, tone: m.tone };
 };
 
+/** Order status (pill) vs. order state (the step it is on). */
+export const STATES: { id: Stage; label: string }[] = [
+  { id: 'pending', label: 'Booking Info' }, { id: 'tracking', label: 'Tracking' }, { id: 'vessel', label: 'Vessel' }, { id: 'gd', label: 'GD' }, { id: 'invoice', label: 'Order Billing' },
+];
+export const statesFor = (kind: ShipperKind) => STATES.filter((s) => kind === 'LC' || s.id !== 'gd');
+export const orderStatusBadge = (o: Order) =>
+  o.status === 'inactive' ? { status: 'inactive' } : stageOf(o) === 'completed' ? { status: 'active', label: 'Completed', tone: 'success' } : { status: 'pending', label: 'Pending' };
+export const orderStatusKey = (o: Order) => (o.status === 'inactive' ? 'inactive' : stageOf(o) === 'completed' ? 'completed' : 'pending');
+
 export type StepId = 'booking' | 'tracking' | 'vessel' | 'gd';
 export const STEP_LABEL: Record<StepId, string> = { booking: 'Booking Info', tracking: 'Tracking Info', vessel: 'Vessel Info', gd: 'GD Info' };
 export const STEP_PATH: Record<StepId, string> = { booking: 'booking', tracking: 'tracking', vessel: 'vessel', gd: 'gd-info' };
@@ -48,7 +57,6 @@ export const STEP_PATH: Record<StepId, string> = { booking: 'booking', tracking:
 export function stepState(o: Order, step: StepId): { ok: boolean; reason?: string; done: boolean } {
   const done = step === 'booking' ? !!o.booking : step === 'tracking' ? trackingDone(o) : step === 'vessel' ? !!o.vessel : gdAgentDone(o);
   if (o.status === 'inactive') return { ok: false, reason: 'Activate the order first', done };
-  if (step === 'gd' && o.shipperKind !== 'LC') return { ok: false, reason: 'GD Info is only for Levotrade Shipper (LC) orders', done };
   if (step !== 'booking' && !o.booking) return { ok: false, reason: 'Add booking info first', done };
   return { ok: true, done };
 }

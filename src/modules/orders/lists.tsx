@@ -4,13 +4,14 @@ import { L, toast } from '../../ds';
 import { Shell } from '../../app/Shell';
 import { useDb } from '../../store/db';
 import type { Order } from '../../store/types';
-import { STAGES, countryCode } from '../../store/orderRef';
+import { countryCode } from '../../store/orderRef';
+import type { ShipperKind, Stage } from '../../store/types';
 import { ExportButton, HOME, ListPage, useFirstLoad, type RowAction } from '../../engine/pages';
 import { StatusConfirm } from '../../engine/Confirm';
 import { toggleStatus } from '../../engine/records';
 import { fmtDate } from '../../lib/format';
 import { NotFound } from '../common';
-import { ORDERS, STEP_LABEL, STEP_PATH, docsReason, documentsPending, parseRef, shipperRef, shipperView, stageBadge, stageOf, stepState, type StepId } from './logic';
+import { ORDERS, STEP_LABEL, docsReason, documentsPending, orderStatusBadge, orderStatusKey, parseRef, shipperRef, shipperView, stageOf, statesFor, stepState, type StepId } from './logic';
 import { DocumentsHost, useDocuments } from './documents';
 
 export const kindTag = (kind: 'LC' | 'NLC') => <L.Tag kind={kind === 'LC' ? 'lc' : 'nlc'} label={kind} />;
@@ -86,12 +87,12 @@ export function orderRowActions(o: Order): RowAction[] {
     step('booking', 'directions_boat'),
     step('tracking', 'route'),
     step('vessel', 'directions_boat'),
-    ...(o.shipperKind === 'LC' ? [step('gd', 'assignment')] : []),
+    step('gd', 'assignment'),
     { id: 'billing', label: 'Order Billing', icon: 'request_quote', disabled: !(o.status === 'active' && (stageOf(o) === 'invoice' || stageOf(o) === 'completed')), disabledReason: o.status !== 'active' ? 'Activate this order first' : 'Available at Invoice Charges', description: o.billed ? 'Submitted' : undefined },
     { id: 'sep2', label: '', separator: true },
     { id: 'documents', label: 'Shipment Documents', icon: 'description' },
-    { id: 'gatepass', label: 'Gate Pass', icon: 'picture_as_pdf', disabled: !o.booking, disabledReason: docsReason(o) },
-    { id: 'vgm', label: 'VGM Undertaking', icon: 'picture_as_pdf', disabled: !o.booking, disabledReason: docsReason(o) },
+    { id: 'gatepass', label: 'Gate Pass', icon: 'article', disabled: !o.booking, disabledReason: docsReason(o) },
+    { id: 'vgm', label: 'VGM Undertaking', icon: 'article', disabled: !o.booking, disabledReason: docsReason(o) },
     { id: 'sep3', label: '', separator: true },
     o.status === 'active' ? { id: 'toggle', label: 'Deactivate', icon: 'block', danger: true } : { id: 'toggle', label: 'Activate', icon: 'toggle_on' },
   ];
@@ -103,7 +104,7 @@ export function useOrderActions() {
   const run = (o: Order, id: string) => {
     if (id === 'view') nav(`${ORDERS}/${o.id}`);
     else if (id === 'edit') nav(`${ORDERS}/${o.id}/edit`);
-    else if (id in STEP_PATH) nav(`${ORDERS}/${o.id}/${STEP_PATH[id as StepId]}`);
+    else if (['booking', 'tracking', 'vessel', 'gd'].includes(id)) nav(`${ORDERS}/${o.id}?tab=${id}`);
     else if (id === 'documents' || id === 'gatepass' || id === 'vgm') docs.open(o, id);
     else if (id === 'billing') nav(`/order-billings/${o.id}`);
     else if (id === 'toggle') setToggle(o);
@@ -128,6 +129,19 @@ export function useOrderActions() {
   return { run, host };
 }
 
+/** Order state: the step the order is on. Drawn as progress dots + label so it never reads as a status pill. */
+export function StateChip({ stage, kind }: { stage: Stage; kind: ShipperKind }) {
+  const steps = statesFor(kind);
+  const at = steps.findIndex((s) => s.id === stage);
+  if (at < 0) return null;
+  return (
+    <span className="ca-state" title={`Step ${at + 1} of ${steps.length}: ${steps[at].label}`}>
+      <span className="ca-state__dots" aria-hidden="true">{steps.map((s, i) => <i key={s.id} className={i < at ? 'is-done' : i === at ? 'is-now' : ''} />)}</span>
+      <span className="ca-state__label">{steps[at].label}</span>
+    </span>
+  );
+}
+
 /* ================= Shipper Order Listing ================= */
 export function ShipperOrders() {
   const { ref } = useParams();
@@ -145,23 +159,24 @@ export function ShipperOrders() {
       id: o.id, orderId: o.orderId, stage: st, status: o.status, containers: o.containers.map((c) => c.containerNo),
       containerText: o.containers.map((c) => c.containerNo).join(' '), booking: o.booking?.bookingNo || '',
       destination: { label: o.destinationPort, code: countryCode(o.destinationCountry) }, destText: `${o.destinationPort}, ${o.destinationCountry}`, country: o.destinationCountry,
-      recDate: o.orderDate, rec: o,
+      recDate: o.orderDate, rec: o, statusKey: orderStatusKey(o), state: o.status === 'active' && st !== 'completed' ? st : '',
     };
   }).sort((a, b) => b.recDate.localeCompare(a.recDate));
   type Row = (typeof rows)[number];
-  const stages = STAGES.filter((s) => parsed.kind === 'LC' || s.id !== 'gd');
+  const states = statesFor(parsed.kind);
   const tabs = [
     { id: 'all', label: 'All', count: rows.length },
-    ...stages.map((s) => ({ id: s.id, label: s.label, count: rows.filter((r) => r.stage === s.id && r.status === 'active').length, filter: (r: Row) => r.stage === s.id && r.status === 'active' })),
-    { id: 'inactive', label: 'Inactive', count: rows.filter((r) => r.status === 'inactive').length, filter: (r: Row) => r.status === 'inactive' },
+    { id: 'pending', label: 'Pending', count: rows.filter((r) => r.statusKey === 'pending').length, filter: (r: Row) => r.statusKey === 'pending' },
+    { id: 'completed', label: 'Completed', count: rows.filter((r) => r.statusKey === 'completed').length, filter: (r: Row) => r.statusKey === 'completed' },
+    { id: 'inactive', label: 'Inactive', count: rows.filter((r) => r.statusKey === 'inactive').length, filter: (r: Row) => r.statusKey === 'inactive' },
   ];
   const countries = Array.from(new Set(rows.map((r) => r.country))).sort();
   const docBtns = (r: Row) => (
     <L.Popover align="start" width={220} ariaLabel="Generate documents"
-      trigger={<L.Button size="sm" icon="description" label="Generate documents" iconOnly menu disabled={!r.rec.booking} disabledReason={docsReason(r.rec)} />}>
+      trigger={<L.Button size="sm" icon="article" label="Generate documents" iconOnly menu disabled={!r.rec.booking} disabledReason={docsReason(r.rec)} />}>
       {(close: () => void) => (
         <L.ActionMenu static label="Documents"
-          actions={[{ id: 'gatepass', label: 'Gate Pass', icon: 'picture_as_pdf', description: 'One page per container' }, { id: 'vgm', label: 'VGM Undertaking', icon: 'picture_as_pdf', description: 'One per terminal' }]}
+          actions={[{ id: 'gatepass', label: 'Gate Pass', icon: 'article', description: 'One page per container' }, { id: 'vgm', label: 'VGM Undertaking', icon: 'article', description: 'One per terminal' }]}
           onSelect={(id: string) => { close(); acts.run(r.rec, id); }} />
       )}
     </L.Popover>
@@ -175,8 +190,8 @@ export function ShipperOrders() {
         title={shipper.name}
         status={kindTag(shipper.kind)}
         actions={[
-          <ExportButton key="ex" fileName={`orders-${shipper.code}`} headers={['Order ID', 'Container No.(s)', 'Booking No.', 'Destination', 'Rec. date', 'Status']}
-            rows={() => rows.map((r) => [r.orderId, r.containerText, r.booking || 'Pending', r.destText, fmtDate(r.recDate), r.status === 'inactive' ? 'Inactive' : stageBadge(r.stage).label])} />,
+          <ExportButton key="ex" fileName={`orders-${shipper.code}`} headers={['Order ID', 'Container No.(s)', 'Booking No.', 'Destination', 'Rec. Date', 'Status', 'State']}
+            rows={() => rows.map((r) => [r.orderId, r.containerText, r.booking || '-', r.destText, fmtDate(r.recDate), orderStatusBadge(r.rec).label || 'Inactive', statesFor(r.rec.shipperKind).find((x) => x.id === r.state)?.label || '-'])} />,
           <L.Button key="add" variant="primary" icon="add" label="Add Order" disabled={shipper.status !== 'active'} disabledReason="This shipper is inactive" onClick={() => nav(addHref)} />,
         ]}
       />
@@ -188,17 +203,18 @@ export function ShipperOrders() {
         tabs={tabs}
         searchPlaceholder="Search order ID, container or booking no."
         filters={[
-          { id: 'stage', label: 'Operational Status', options: stages.map((s) => ({ value: s.id, label: s.label })) },
+          { id: 'state', label: 'State', options: states.map((s) => ({ value: s.id, label: s.label })) },
           { id: 'country', label: 'Destination Country', options: countries.map((c) => ({ value: c, label: c })) },
           { id: 'recDate', label: 'Rec. Date (From – To)', type: 'daterange', icon: 'calendar' },
         ]}
         columns={[
           { id: 'orderId', label: 'Order ID', type: 'link', priority: 'high', sticky: 'start', width: 200, locked: true, href: (r: Row) => `${ORDERS}/${r.id}` },
-          { id: 'containers', label: 'Container No.(s)', priority: 'high', width: 210, render: (r: Row) => (r.containers.length ? <L.TagList items={r.containers.map((c) => ({ label: c }))} max={2} /> : <span className="ca-muted">Pending</span>) },
-          { id: 'booking', label: 'Booking No.', priority: 'high', render: (r: Row) => (r.booking ? <span className="type-table-cell">{r.booking}</span> : <span className="ca-muted">Pending</span>) },
+          { id: 'containers', label: 'Containers', priority: 'high', align: 'right', width: 150, render: (r: Row) => (r.containers.length ? <span className="type-table-cell">{r.containers.length}</span> : <span className="ca-muted">-</span>) },
+          { id: 'booking', label: 'Booking No.', priority: 'high', render: (r: Row) => (r.booking ? <span className="type-table-cell">{r.booking}</span> : <span className="ca-muted">-</span>) },
           { id: 'destination', label: 'Destination', type: 'flag', priority: 'medium', width: 150 },
           { id: 'recDate', label: 'Rec. Date', priority: 'medium', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.recDate)}</span> },
-          { id: 'stage', label: 'Status', priority: 'high', width: 160, render: (r: Row) => (r.status === 'inactive' ? <L.StatusBadge status="inactive" /> : <L.StatusBadge {...stageBadge(r.stage)} />) },
+          { id: 'statusKey', label: 'Status', priority: 'high', width: 130, render: (r: Row) => <L.StatusBadge {...orderStatusBadge(r.rec)} /> },
+          { id: 'state', label: 'State', priority: 'high', width: 190, render: (r: Row) => (r.state ? <StateChip stage={r.state as Stage} kind={r.rec.shipperKind} /> : <span className="ca-muted">-</span>) },
           {
             id: 'docs', label: 'Documents', priority: 'high', sticky: 'end', width: 140, locked: true,
             render: (r: Row) => (

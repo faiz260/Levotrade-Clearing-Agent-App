@@ -223,5 +223,24 @@ b, strong { font-weight: 600; }
 .ca-name-cell { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .ca-field--check { padding-top: 28px; }
 .ca-field--check .lt-checkbox-field { min-height: 36px; display: flex; align-items: center; }
-/* Associated (LC) shipper initials, Google-style */
-.ca-initials { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 28px; padding: 0 var(--space-2); border-radius: 14px; background: var(--primary-tint); color: var(--primary); font: 600 12px/1 var(--font-sans); letter-spacing: .5px; }
+.ca-checks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); min-height: 40px; }
+/* Menus opened from a table cell stay above the rows below (sticky cells create stacking contexts) */
+.lt-table-wrap tr:has(.lt-popover), .lt-table-wrap tr:has([aria-expanded="true"]) { position: relative; z-index: 40; }
+.lt-table-wrap td:has(.lt-popover), .lt-table-wrap td:has([aria-expanded="true"]) { z-index: 41 !important; }
+/* Order state chip (step), deliberately unlike the status pill */
+.ca-state { display: inline-flex; align-items: center; gap: var(--space-2); height: 26px; padding: 0 var(--space-2); border: 1px dashed var(--neutral-400); border-radius: 13px; background: var(--surface); color: var(--ink); font: 500 13px/1 var(--font-sans); white-space: nowrap; }
+.ca-state__dots { display: inline-flex; gap: 3px; }
+.ca-state__dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--neutral-300); }
+.ca-state__dots i.is-done { background: var(--primary); }
+.ca-state__dots i.is-now { background: var(--accent-deep); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-deep) 30%, transparent); }
+/* System-generated documents: brand green icon */
+[data-icon="article"] { color: var(--primary); }
+.lt-button [data-icon="article"] { color: var(--primary); }
+/* Documents fetched from the exporter: light green row */
+.lt-doc-row.ca-doc--exporter { background: color-mix(in srgb, var(--success-text, #15803d) 7%, var(--surface)); border-color: color-mix(in srgb, var(--success-text, #15803d) 25%, var(--surface)); }
+/* Step forms inside order tabs */
+.ca-tab-slot { display: inline-flex; gap: var(--space-2); }
+.lt-dtabs__panel > .ca-step { margin: -16px; padding: 0; gap: 0; }
+.lt-dtabs__panel > .ca-step > .lt-form-section { border: 0; border-radius: 0; box-shadow: none; }
+.lt-dtabs__panel > .ca-step > .lt-form-section + .lt-form-section { border-top: var(--border-hairline) solid var(--border-subtle); }
+.lt-dtabs__panel > .ca-step > .lt-form-section:first-child { border-radius: 0; }

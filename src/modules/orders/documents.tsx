@@ -39,7 +39,7 @@ function ShipmentDocuments({ order, onClose }: { order: Order; onClose: () => vo
   const docs = allDocuments(order).map((d) => ({
     id: d.id, title: d.type, name: d.name, size: d.size, type: 'pdf' as const,
     meta: d.fromExporter ? `Shared ${fmtDate(d.at)}` : d.by ? `${fmtDate(d.at)} · ${d.by}` : 'Attached in the order form',
-    fromExporter: d.fromExporter, own: d.own,
+    fromExporter: d.fromExporter, own: d.own, className: d.fromExporter ? 'ca-doc--exporter' : undefined,
     onView: () => setView(d), onDownload: () => toast.info('Demo file', `${d.name} is a placeholder in this prototype.`),
   }));
   const lc = order.shipperKind === 'LC';

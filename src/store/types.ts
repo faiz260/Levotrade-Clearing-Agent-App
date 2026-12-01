@@ -184,6 +184,8 @@ export interface Booking {
   lineId: string;
   bookingDate: string;
   cro?: StoredFile | null;
+  /** Trucking company for all containers (Booking Info section one). */
+  companyId?: string;
   savedAt: string;
 }
 export interface VesselInfo {

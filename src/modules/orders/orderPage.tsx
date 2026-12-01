@@ -1,151 +1,59 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { L } from '../../ds';
 import { useDb } from '../../store/db';
-import { countryCode, portLabel } from '../../store/orderRef';
-import { ActivityPage, DetailPage, DetailsGrid, HOME, auditItems } from '../../engine/pages';
-import { fmtDate, fmtDateTime } from '../../lib/format';
+import { countryCode } from '../../store/orderRef';
+import { ActivityPage, HOME } from '../../engine/pages';
+import { Shell } from '../../app/Shell';
+import { DiscardConfirm } from '../../engine/Confirm';
+import { fmtDate } from '../../lib/format';
 import { NotFound } from '../common';
-import { ORDERS, STEP_LABEL, STEP_PATH, kg, loadingLocationName, nextStep, orderShipper, shipperRef, stageBadge, stageOf, stepState, usd, type StepId } from './logic';
-import { kindTag, useOrderActions } from './lists';
+import { ORDERS, STEP_LABEL, nextStep, orderShipper, orderStatusBadge, shipperRef, stageOf, stepState, type StepId } from './logic';
+import { BookingForm, GdForm, TrackingForm, VesselForm, type StepProps } from './steps';
+import { StateChip, kindTag, useOrderActions } from './lists';
 import { allDocuments } from './documents';
 
-const dt = (iso?: string) => (iso ? fmtDate(iso) : '');
-const cutoffText = (c?: string) => (c ? `${fmtDate(c.slice(0, 10))}${c.length > 10 ? ', ' + c.slice(11, 16) : ''}` : '');
 
 export function OrderPage() {
   const { id } = useParams();
   const db = useDb();
   const nav = useNavigate();
   const acts = useOrderActions();
+  const [sp, setSp] = useSearchParams();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
   const o = db.orders.find((x) => x.id === id);
   if (!o) return <NotFound module="Orders" href={ORDERS} />;
   const shipper = orderShipper(db, o);
   const stage = stageOf(o);
   const lc = o.shipperKind === 'LC';
   const listHref = `${ORDERS}/shipper/${shipperRef(o.shipperKind, o.shipperId)}`;
-  const next = nextStep(o);
-  const goStep = (s: StepId) => nav(`${ORDERS}/${o.id}/${STEP_PATH[s]}`);
-  const stepAction = (s: StepId) => {
-    const st = stepState(o, s);
-    return [{ icon: st.done ? 'edit' : 'add', label: `${st.done ? 'Edit' : 'Add'} ${STEP_LABEL[s]}`, disabled: !st.ok, disabledReason: st.reason, onClick: () => goStep(s) }];
-  };
   const line = db.lines.find((l) => l.id === o.booking?.lineId);
   const vessel = db.vessels.find((v) => v.id === o.vessel?.vesselId);
-  const company = (cid: string) => db.companies.find((c) => c.id === cid)?.name || '—';
   const docs = allDocuments(o);
+  const next = nextStep(o);
+  const tabIds = ['booking', 'tracking', 'vessel', 'gd', 'documents'];
+  const tab = tabIds.includes(sp.get('tab') || '') ? sp.get('tab')! : next || 'booking';
+  const setTab = (t: string) => setSp((x) => { x.set('tab', t); return x; }, { replace: true });
+  const goTab = (t: string, force?: boolean) => { if (force) { setDirty(false); setTab(t); } else if (dirty && t !== tab) setPendingTab(t); else setTab(t); };
 
-  const containerRows = o.containers.map((c) => ({
-    id: c.id, no: c.containerNo, yard: db.yards.find((y) => y.id === c.yardId)?.title || '—', location: loadingLocationName(db, o, c.loadingLocation) || '—',
-    trucker: company(c.companyId), driver: db.drivers.find((d) => d.id === c.driverId)?.name || '—', carrier: db.carriers.find((d) => d.id === c.carrierId)?.registration || '—',
-    pickup: dt(c.pickupDate) || '—', loading: dt(c.loadingDate) || '—', gateIn: dt(c.gateInDate) || '—', tracked: !!(c.pickupDate && c.loadingDate && c.gateInDate),
-  }));
-  type CR = (typeof containerRows)[number];
-  const emptyStep = (s: StepId, icon: string, text: string) => {
-    const st = stepState(o, s);
-    return <L.EmptyState icon={icon} title={`No ${STEP_LABEL[s].toLowerCase()} yet`} description={st.ok ? text : st.reason} action={st.ok ? { label: `Add ${STEP_LABEL[s]}`, icon: 'add', variant: 'primary', onClick: () => goStep(s) } : undefined} />;
+  /* Step forms live in the tabs; their Discard / Save are portalled into the tab bar. */
+  const slotEl = <span key="slot" ref={setSlot} className="ca-tab-slot" />;
+  const stepProps = { order: o, slot, onDirty: setDirty, goTab };
+  const stepTab = (sid: StepId, Comp: (p: StepProps) => JSX.Element) => {
+    const st = stepState(o, sid);
+    return {
+      id: sid, label: STEP_LABEL[sid], count: sid === 'booking' && o.containers.length ? o.containers.length : undefined,
+      actions: st.ok ? [slotEl] : [],
+      content: <Comp key={`${sid}-${o.updatedAt}`} {...stepProps} />,
+    };
   };
-
   const tabs = [
-    {
-      id: 'details', label: 'Order Details',
-      content: <DetailsGrid items={[
-        { label: 'Order ID', value: <L.CopyText value={o.orderId} /> },
-        { label: 'Shipper', value: <a className="ca-link" href={listHref}>{shipper?.name}</a> },
-        { label: 'Shipper Type', value: lc ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)' },
-        { label: 'Service Type', value: o.serviceTypes.join(', ') },
-        { label: 'Commodity Type', value: o.commodityCategory },
-        ...(lc ? [] : [{ label: 'Commodities', value: o.commodityIds.map((c) => db.commodities.find((x) => x.id === c)?.name).filter(Boolean).join(', ') }]),
-        { label: 'Packaging', value: `${o.packaging} · ${o.packagingType}` },
-        { label: 'No. of Containers', value: String(o.containerCount) },
-        { label: 'Destination', value: `${o.destinationPort}, ${o.destinationCountry}`, flag: countryCode(o.destinationCountry) },
-        { label: 'Order Date', value: fmtDate(o.orderDate) },
-        { label: 'Order Status', value: <L.StatusBadge {...stageBadge(stage)} /> },
-        { label: 'Status', value: <L.StatusBadge status={o.status} /> },
-        { label: 'Notes', value: o.notes, span: 3 },
-        ...auditItems(o),
-      ]} />,
-    },
-    {
-      id: 'booking', label: 'Booking Info', count: o.containers.length, actions: stepAction('booking'),
-      content: (
-        <>
-          {o.booking ? <DetailsGrid items={[
-            { label: 'Booking No.', value: o.booking.bookingNo },
-            { label: 'Shipping Line', value: line?.name },
-            { label: 'Booking Date', value: fmtDate(o.booking.bookingDate) },
-            { label: 'Booking Document (CRO)', value: o.booking.cro?.name },
-            { label: 'Containers', value: String(o.containers.length) },
-            { label: lc ? 'Shared with exporter' : 'Saved', value: fmtDateTime(o.booking.savedAt) },
-          ]} /> : null}
-          <L.DataTableCard selectable={false} pageSize={10} rows={containerRows} searchPlaceholder="Search container"
-            columns={[
-              { id: 'no', label: 'Container No.', priority: 'high', minWidth: 150 },
-              { id: 'yard', label: 'Empty Yard', priority: 'medium', minWidth: 180 },
-              { id: 'location', label: 'Loading Location', priority: 'medium', minWidth: 200 },
-              { id: 'trucker', label: 'Trucker', priority: 'high', minWidth: 180 },
-              { id: 'driver', label: 'Driver', priority: 'medium' },
-              { id: 'carrier', label: 'Carrier', priority: 'medium' },
-            ]}
-            empty={emptyStep('booking', 'directions_boat', 'Enter the booking number, shipping line and one section per container.')}
-          />
-        </>
-      ),
-    },
-    {
-      id: 'tracking', label: 'Tracking Info', actions: stepAction('tracking'),
-      content: (
-        <L.DataTableCard selectable={false} pageSize={10} rows={containerRows} searchPlaceholder="Search container"
-          tabs={[
-            { id: 'all', label: 'All', count: containerRows.length },
-            { id: 'done', label: 'Tracked', count: containerRows.filter((r) => r.tracked).length, filter: (r: CR) => r.tracked },
-            { id: 'open', label: 'Missing Dates', count: containerRows.filter((r) => !r.tracked).length, filter: (r: CR) => !r.tracked },
-          ]}
-          columns={[
-            { id: 'no', label: 'Container No.', priority: 'high', minWidth: 150 },
-            { id: 'pickup', label: 'Pick Up Date', priority: 'high' },
-            { id: 'loading', label: 'Loading Date', priority: 'high' },
-            { id: 'gateIn', label: 'Gate In Date', priority: 'high' },
-            { id: 'st', label: 'Tracking', priority: 'medium', render: (r: CR) => <L.StatusBadge status={r.tracked ? 'active' : 'pending'} label={r.tracked ? 'Complete' : 'Missing dates'} /> },
-          ]}
-          empty={emptyStep('tracking', 'route', 'Containers appear here once booking info is saved.')}
-        />
-      ),
-    },
-    {
-      id: 'vessel', label: 'Vessel Info', actions: stepAction('vessel'),
-      content: o.vessel ? <DetailsGrid items={[
-        { label: 'Shipping Line', value: line?.name },
-        { label: 'Vessel Name', value: vessel?.name },
-        { label: 'Vessel Type', value: vessel?.type },
-        { label: 'Voyage No.', value: o.vessel.voyageNo },
-        { label: 'Cut-off Date & Time', value: cutoffText(o.vessel.cutoff) },
-        { label: 'ETA', value: fmtDate(o.vessel.eta) },
-        { label: 'Port of Departure', value: portLabel(o.vessel.port) },
-        { label: 'Destination', value: `${o.destinationPort}, ${o.destinationCountry}`, flag: countryCode(o.destinationCountry) },
-      ]} /> : <div className="ca-tab-empty">{emptyStep('vessel', 'directions_boat', 'Pick the vessel from the booking’s shipping line and enter the voyage.')}</div>,
-    },
-    ...(lc ? [{
-      id: 'gd', label: 'GD Info', actions: stepAction('gd'),
-      content: (
-        <>
-          {o.gd ? <DetailsGrid items={[
-            { label: 'GD Number', value: o.gd.gdNumber },
-            { label: 'GD Submission Date', value: fmtDate(o.gd.gdDate) },
-            { label: 'SD Number', value: o.gd.sdNumber },
-            { label: 'BL Number', value: o.gd.blNumber },
-            { label: 'Export Value', value: usd(o.gd.exportValue) },
-            { label: 'BL Document', value: o.gd.blDoc?.name },
-            { label: 'Total Gross Weight', value: o.exporter?.shared ? kg(o.exporter.totalGross) : 'Not shared by the exporter yet' },
-            { label: 'No. of Packages', value: o.exporter?.shared ? o.exporter.packages?.toLocaleString('en-US') : 'Not shared by the exporter yet' },
-            { label: 'FI Numbers', value: o.exporter?.shared ? [o.exporter.fi1, o.exporter.fi2, o.exporter.fi3].filter(Boolean).join(', ') : 'Not shared by the exporter yet' },
-          ]} /> : null}
-          <L.DataTableCard selectable={false} pageSize={10} rows={o.gd ? o.containers.map((c) => { const x = o.exporter?.containers[c.containerNo]; return { id: c.id, no: c.containerNo, seal: x?.seal || '—', gross: x ? kg(x.gross) : '—', net: x ? kg(x.net) : '—', tare: x ? kg(x.tare) : '—', temp: x?.temperature || '—' }; }) : []}
-            columns={[{ id: 'no', label: 'Container No.' }, { id: 'seal', label: 'Seal #' }, { id: 'gross', label: 'Gross Weight', align: 'right' }, { id: 'net', label: 'Net Weight', align: 'right' }, { id: 'tare', label: 'Tare Weight', align: 'right' }, { id: 'temp', label: 'Temperature' }]}
-            empty={emptyStep('gd', 'assignment', 'Enter the GD, SD and BL numbers. Weights and seals are fetched from the exporter.')}
-          />
-        </>
-      ),
-    }] : []),
+    stepTab('booking', BookingForm),
+    stepTab('tracking', TrackingForm),
+    stepTab('vessel', VesselForm),
+    stepTab('gd', GdForm),
     {
       id: 'documents', label: 'Shipment Documents', count: docs.length,
       actions: [{ icon: 'upload', label: 'Shipment Documents', onClick: () => acts.run(o, 'documents') }],
@@ -164,36 +72,55 @@ export function OrderPage() {
     },
   ];
 
-  const nextBtn = next
-    ? (() => { const st = stepState(o, next); return <L.Button key="nx" variant="primary" icon="add" label={`Add ${STEP_LABEL[next]}`} disabled={!st.ok} disabledReason={st.reason} onClick={() => goStep(next)} />; })()
-    : o.status === 'active' && (stage === 'invoice' || stage === 'completed')
-      ? <L.Button key="bl" variant="primary" icon={stage === 'invoice' ? 'request_quote' : 'receipt_long'} label={stage === 'invoice' ? 'Open Billing' : 'View Billing'} onClick={() => nav(`/order-billings/${o.id}`)} />
-      : null;
+  const summary = (
+    <L.DetailsCard title="Order Summary" icon="inventory_2" columns={4} items={[
+      { label: 'Shipper', value: <a className="ca-link" href={listHref}>{shipper?.name}</a> },
+      { label: 'Shipper Type', value: lc ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)' },
+      { label: 'Service Type', value: o.serviceTypes.join(', ') },
+      { label: 'Order Date', value: fmtDate(o.orderDate) },
+      { label: 'Commodity Type', value: o.commodityCategory },
+      { label: 'Packaging', value: `${o.packaging} · ${o.packagingType}` },
+      { label: 'No. of Containers', value: String(o.containerCount) },
+      { label: 'Destination', value: `${o.destinationPort}, ${o.destinationCountry}`, flag: countryCode(o.destinationCountry) },
+      { label: 'Booking No.', value: o.booking?.bookingNo || '-' },
+      { label: 'Shipping Line', value: line?.name || '-' },
+      { label: 'Vessel · Voyage', value: vessel ? `${vessel.name} · ${o.vessel?.voyageNo}` : '-' },
+      { label: 'Notes', value: o.notes || '-' },
+    ]} />
+  );
+
+  const billing = o.status === 'active' && (stage === 'invoice' || stage === 'completed');
   return (
-    <DetailPage
-      title={o.orderId}
-      crumbs={[HOME, { label: 'Orders', href: ORDERS }, { label: shipper?.name || '', href: listHref }, { label: o.orderId }]}
-      status={<span className="ca-title-tags">{kindTag(o.shipperKind)}{o.status === 'inactive' ? <L.StatusBadge status="inactive" /> : <L.StatusBadge {...stageBadge(stage)} />}</span>}
-      actions={[
-        o.status === 'active'
-          ? <L.Button key="tg" variant="danger-soft" icon="block" label="Deactivate" onClick={() => acts.run(o, 'toggle')} />
-          : <L.Button key="tg" variant="success-soft" icon="toggle_on" label="Activate" onClick={() => acts.run(o, 'toggle')} />,
-        <L.MenuButton key="dc" variant="outline" icon="description" label="Documents" align="end"
-          items={[
-            { id: 'documents', label: 'Shipment Documents', icon: 'description' },
-            { id: 'gatepass', label: 'Gate Pass', icon: 'picture_as_pdf', disabled: !o.booking, disabledReason: 'Add booking info first' },
-            { id: 'vgm', label: 'VGM Undertaking', icon: 'picture_as_pdf', disabled: !o.booking, disabledReason: 'Add booking info first' },
-          ]}
-          onSelect={(x: string) => acts.run(o, x)} />,
-        <L.Button key="ac" icon="history" label="Activity" onClick={() => nav(`${ORDERS}/${o.id}/activity`)} />,
-        nextBtn || <L.Button key="ed" variant="primary" icon="edit" label="Edit" onClick={() => nav(`${ORDERS}/${o.id}/edit`)} />,
-      ]}
-      overflow={nextBtn ? [{ id: 'edit', label: 'Edit Order', icon: 'edit' }] : undefined}
-      onOverflowSelect={() => nav(`${ORDERS}/${o.id}/edit`)}
-      tabs={tabs}
-    >
+    <Shell width="detail">
+      <L.PageHeader
+        variant="detail"
+        breadcrumb={[HOME, { label: 'Orders', href: ORDERS }, { label: shipper?.name || '', href: listHref }, { label: o.orderId }]}
+        title={o.orderId}
+        status={<span className="ca-title-tags">{kindTag(o.shipperKind)}<L.StatusBadge {...orderStatusBadge(o)} />{o.status === 'active' && stage !== 'completed' ? <StateChip stage={stage} kind={o.shipperKind} /> : null}</span>}
+        actions={[
+          o.status === 'active'
+            ? <L.Button key="tg" variant="danger-soft" icon="block" label="Deactivate" onClick={() => acts.run(o, 'toggle')} />
+            : <L.Button key="tg" variant="success-soft" icon="toggle_on" label="Activate" onClick={() => acts.run(o, 'toggle')} />,
+          <L.MenuButton key="dc" variant="outline" icon="article" label="Documents" align="end"
+            items={[
+              { id: 'documents', label: 'Shipment Documents', icon: 'description' },
+              { id: 'gatepass', label: 'Gate Pass', icon: 'article', disabled: !o.booking, disabledReason: 'Add booking info first' },
+              { id: 'vgm', label: 'VGM Undertaking', icon: 'article', disabled: !o.booking, disabledReason: 'Add booking info first' },
+            ]}
+            onSelect={(x: string) => acts.run(o, x)} />,
+          <L.Button key="ac" icon="history" label="Activity" onClick={() => nav(`${ORDERS}/${o.id}/activity`)} />,
+          <L.Button key="ed" variant={billing ? 'secondary-outline' : 'primary'} icon="edit" label="Edit Order" onClick={() => nav(`${ORDERS}/${o.id}/edit`)} />,
+          ...(billing ? [<L.Button key="bl" variant="primary" icon={stage === 'invoice' ? 'request_quote' : 'receipt_long'} label={stage === 'invoice' ? 'Open Billing' : 'View Billing'} onClick={() => nav(`/order-billings/${o.id}`)} />] : []),
+        ]}
+        onBack={() => (dirty ? setPendingTab('__back') : nav(listHref))}
+        backLabel={`Back to ${shipper?.name || 'orders'}`}
+      />
+      {summary}
+      <L.DetailTabs tabs={tabs} value={tab} onChange={(t: string) => goTab(t)} />
       {acts.host}
-    </DetailPage>
+      <DiscardConfirm open={!!pendingTab} onKeep={() => setPendingTab(null)}
+        onDiscard={() => { const t = pendingTab!; setPendingTab(null); setDirty(false); if (t === '__back') nav(listHref); else setTab(t); }} />
+    </Shell>
   );
 }
 

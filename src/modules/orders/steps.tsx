@@ -1,17 +1,17 @@
-import { useState, type ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { L, toast } from '../../ds';
 import { mutate, notify, useDb } from '../../store/db';
-import type { Booking, GdInfo, Order, OrderContainer, StoredFile, VesselInfo } from '../../store/types';
+import type { Booking, ExporterShare, GdInfo, Order, OrderContainer, StoredFile, VesselInfo } from '../../store/types';
 import { CONTAINER_NO, PORTS_OF_DEPARTURE, portLabel } from '../../store/orderRef';
-import { FormPage, HOME, useSaving } from '../../engine/pages';
+import { useSaving } from '../../engine/pages';
 import { Grid, ReadOnlyF, Spacer, focusField } from '../../engine/form';
 import { addActivity, meta } from '../../engine/records';
 import { fmtDate, todayISO, uid } from '../../lib/format';
-import { NotFound } from '../common';
 import { VesselModal } from '../lines';
 import { exporterShareFor } from '../../store/seedOrders';
-import { ORDERS, STEP_LABEL, kg, loadingOptions, orderShipper, shipperRef, stageBadge, stageOf, stepState, type StepId } from './logic';
+import { ORDERS, STEP_LABEL, kg, loadingOptions, orderShipper, stageBadge, stageOf, stepState, type StepId } from './logic';
 
 /* ---------- Shared bits ---------- */
 type Errs = Record<string, string | undefined>;
@@ -35,21 +35,42 @@ function Fld({ name, label, required, hint, error, touch, children, span }: { na
   );
 }
 
-function useStepOrder(step: StepId) {
-  const { id } = useParams();
-  const db = useDb();
-  const o = db.orders.find((x) => x.id === id);
-  const shipper = o ? orderShipper(db, o) : null;
-  const crumbs = o ? [HOME, { label: 'Orders', href: ORDERS }, { label: shipper?.name || '', href: `${ORDERS}/shipper/${shipperRef(o.shipperKind, o.shipperId)}` }, { label: o.orderId, href: `${ORDERS}/${o.id}` }, { label: STEP_LABEL[step] }] : [];
-  return { db, o, shipper, crumbs };
-}
-function Blocked({ o, step, reason }: { o: Order; step: StepId; reason: string }) {
-  const nav = useNavigate();
+/** Props every step tab gets from the order page. */
+export interface StepProps { order: Order; slot: HTMLElement | null; onDirty: (d: boolean) => void; goTab: (t: string, force?: boolean) => void }
+
+/** A step form shown inside an order-page tab: Discard / Save sit on the tab bar (through `slot`). */
+function StepFrame({ slot, dirty, saving, onSave, onDiscard, onDirty, overlays, children }: {
+  slot: HTMLElement | null; dirty: boolean; saving: boolean; onSave: () => void; onDiscard: () => void; onDirty: (d: boolean) => void; overlays?: ReactNode; children: ReactNode;
+}) {
+  useEffect(() => { onDirty(dirty); }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onDirty(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <section className="lt-card ca-placeholder">
-      <L.EmptyState icon="lock" title={`${STEP_LABEL[step]} isn’t available yet`} description={reason} action={{ label: 'Back to order', icon: 'arrow_back', onClick: () => nav(`${ORDERS}/${o.id}`) }} />
-    </section>
+    <>
+      <form className="ca-step ca-form__sections" onSubmit={(e) => { e.preventDefault(); onSave(); }} noValidate>
+        {children}
+        <button type="submit" hidden />
+      </form>
+      {slot ? createPortal(
+        <>
+          <L.Button size="sm" label="Discard" disabled={!dirty || saving} disabledReason="No changes to discard" onClick={onDiscard} />
+          <L.Button size="sm" variant="primary" icon="tick" label="Save" loading={saving} onClick={onSave} />
+        </>, slot) : null}
+      {overlays}
+    </>
   );
+}
+function Blocked({ step, reason, goTab }: { step: StepId; reason: string; goTab: (t: string) => void }) {
+  return (
+    <div className="ca-tab-empty">
+      <L.EmptyState icon="lock" title={`${STEP_LABEL[step]} isn’t available yet`} description={reason}
+        action={reason.includes('booking') ? { label: 'Go to Booking Info', icon: 'arrow_forward', onClick: () => goTab('booking') } : undefined} />
+    </div>
+  );
+}
+/** Old step URLs open the matching tab on the order page. */
+export function StepRedirect({ tab }: { tab: string }) {
+  const { id } = useParams();
+  return <Navigate to={`${ORDERS}/${id}?tab=${tab}`} replace />;
 }
 const commit = (o: Order, patch: Partial<Order>, text: string, changes?: { field: string; from?: string; to?: string }[]) => {
   const before = stageOf(o);
@@ -71,45 +92,42 @@ function FileSlot({ id, value, onChange, invalid }: { id: string; value?: Stored
 type CForm = Omit<OrderContainer, 'pickupDate' | 'loadingDate' | 'gateInDate'>;
 const emptyC = (): CForm => ({ id: uid('oc'), containerNo: '', yardId: '', loadingLocation: '', companyId: '', driverId: '', carrierId: '' });
 
-export function BookingForm() {
-  const { db, o, shipper, crumbs } = useStepOrder('booking');
-  const nav = useNavigate();
+export function BookingForm({ order: o, slot, onDirty, goTab }: StepProps) {
+  const db = useDb();
+  const shipper = orderShipper(db, o);
   const { saving, run } = useSaving();
   const e = useStepErrors();
-  const initial = o ? {
+  // No. of containers comes from the order form; one section per container.
+  const count = o.containers.length || o.containerCount;
+  const initial = {
     bookingNo: o.booking?.bookingNo || '', lineId: o.booking?.lineId || '', bookingDate: o.booking?.bookingDate || todayISO(), cro: o.booking?.cro || null,
-    count: o.containers.length || o.containerCount,
-    containers: (o.containers.length ? o.containers.map(({ pickupDate: _a, loadingDate: _b, gateInDate: _c, ...c }) => c) : Array.from({ length: o.containerCount }, emptyC)) as CForm[],
-  } : null;
+    companyId: o.booking?.companyId || o.containers[0]?.companyId || '',
+    containers: (o.containers.length ? o.containers.map(({ pickupDate: _a, loadingDate: _b, gateInDate: _c, ...c }) => c) : Array.from({ length: count }, emptyC)) as CForm[],
+  };
   const [v, setV] = useState(initial);
   const [start] = useState(() => JSON.stringify(initial));
-  if (!o || !v) return <NotFound module="Orders" href={ORDERS} />;
   const st = stepState(o, 'booking');
+  if (!st.ok) return <Blocked step="booking" reason={st.reason!} goTab={goTab} />;
   const set = (patch: Partial<typeof v>) => setV({ ...v, ...patch });
   const setC = (i: number, patch: Partial<CForm>) => { set({ containers: v.containers.map((c, j) => (j === i ? { ...c, ...patch } : c)) }); Object.keys(patch).forEach((k) => e.clear(`c${i}.${k}`)); };
-  const setCount = (n: number | null) => {
-    const count = n || 0;
-    const list = v.containers.slice(0, Math.max(count, 0));
-    while (list.length < count && list.length < 50) list.push(emptyC());
-    set({ count, containers: list });
-  };
   const lines = db.lines.filter((l) => l.status === 'active' || l.id === v.lineId).map((l) => ({ value: l.id, label: l.name }));
   const yards = db.yards.filter((y) => y.status === 'active').map((y) => ({ value: y.id, label: `${y.title} (${y.code})` }));
-  const companies = db.companies.filter((c) => c.status === 'active').map((c) => ({ value: c.id, label: c.name }));
+  const companies = db.companies.filter((c) => c.status === 'active' || c.id === v.companyId).map((c) => ({ value: c.id, label: c.owned ? `${c.name} · Owned` : c.name }));
   const locations = loadingOptions(db, o.shipperKind, o.shipperId, v.containers.map((c) => c.loadingLocation));
+  const drivers = db.drivers.filter((d) => d.companyId === v.companyId && (d.status === 'active' || v.containers.some((c) => c.driverId === d.id))).map((d) => ({ value: d.id, label: `${d.name} · ${d.cnic}` }));
+  const carriers = db.carriers.filter((d) => d.companyId === v.companyId && (d.status === 'active' || v.containers.some((c) => c.carrierId === d.id))).map((d) => ({ value: d.id, label: `${d.registration} · ${d.types.join(', ')}` }));
 
   const errs: Errs = {
     bookingNo: !v.bookingNo.trim() ? 'Enter the booking number' : undefined,
     lineId: !v.lineId ? 'Select the shipping line' : undefined,
     bookingDate: !v.bookingDate ? 'Select the booking date' : v.bookingDate > todayISO() ? 'Booking date can’t be in the future' : undefined,
-    count: !v.count || v.count < 1 ? 'Enter at least 1 container' : v.count > 50 ? 'Enter 50 containers or fewer' : undefined,
+    companyId: !v.companyId ? 'Select the trucker' : undefined,
   };
   v.containers.forEach((c, i) => {
     const no = c.containerNo.trim();
     errs[`c${i}.containerNo`] = !no ? 'Enter the container number' : !CONTAINER_NO.test(no) ? 'Use 4 letters and 7 digits, for example MSKU1234567' : v.containers.findIndex((x) => x.containerNo.trim() === no) !== i ? 'This container number is already used above' : undefined;
     errs[`c${i}.yardId`] = !c.yardId ? 'Select the empty yard' : undefined;
     errs[`c${i}.loadingLocation`] = !c.loadingLocation ? 'Select the loading location' : undefined;
-    errs[`c${i}.companyId`] = !c.companyId ? 'Select the trucker' : undefined;
     errs[`c${i}.driverId`] = !c.driverId ? 'Select the driver' : undefined;
     errs[`c${i}.carrierId`] = !c.carrierId ? 'Select the carrier' : undefined;
   });
@@ -123,76 +141,74 @@ export function BookingForm() {
       const containers: OrderContainer[] = v.containers.map((c) => {
         const old = o.containers.find((x) => x.id === c.id);
         const same = old && old.containerNo === c.containerNo.trim();
-        return { ...c, containerNo: c.containerNo.trim(), ...(same ? { pickupDate: old!.pickupDate, loadingDate: old!.loadingDate, gateInDate: old!.gateInDate } : {}) };
+        return { ...c, companyId: v.companyId, containerNo: c.containerNo.trim(), ...(same ? { pickupDate: old!.pickupDate, loadingDate: old!.loadingDate, gateInDate: old!.gateInDate } : {}) };
       });
-      const booking: Booking = { bookingNo: v.bookingNo.trim(), lineId: v.lineId, bookingDate: v.bookingDate, cro: v.cro, savedAt: new Date().toISOString() };
+      const booking: Booking = { bookingNo: v.bookingNo.trim(), lineId: v.lineId, bookingDate: v.bookingDate, cro: v.cro, companyId: v.companyId, savedAt: new Date().toISOString() };
       const isNew = !o.booking;
+      const company = (id?: string) => db.companies.find((c) => c.id === id)?.name;
       const changes = isNew ? undefined : [
         ...(o.booking!.bookingNo !== booking.bookingNo ? [{ field: 'Booking No.', from: o.booking!.bookingNo, to: booking.bookingNo }] : []),
-        ...(o.booking!.lineId !== booking.lineId ? [{ field: 'Shipping line', from: db.lines.find((l) => l.id === o.booking!.lineId)?.name, to: db.lines.find((l) => l.id === booking.lineId)?.name }] : []),
-        ...(o.containers.length !== containers.length ? [{ field: 'Containers', from: String(o.containers.length), to: String(containers.length) }] : []),
+        ...(o.booking!.lineId !== booking.lineId ? [{ field: 'Shipping Line', from: db.lines.find((l) => l.id === o.booking!.lineId)?.name, to: db.lines.find((l) => l.id === booking.lineId)?.name }] : []),
+        ...(initial.companyId !== booking.companyId ? [{ field: 'Trucker', from: company(initial.companyId), to: company(booking.companyId) }] : []),
       ];
       const lc = o.shipperKind === 'LC';
       commit(o, { booking, containers, containerCount: containers.length, ...(o.booking && o.booking.lineId !== booking.lineId ? { vessel: null } : {}) },
         `${isNew ? 'added' : 'updated'} booking info ${booking.bookingNo}${lc ? ' and shared it with the exporter' : ''}`, changes);
       if (lc && isNew) notify({ module: 'clients', icon: 'inventory_2', message: `Booking info for ${o.orderId} is now visible to ${shipper?.name}`, href: `${ORDERS}/${o.id}?tab=booking`, moduleLabel: 'Orders' });
       toast.success(isNew ? 'Booking info added' : 'Booking info saved', lc ? `${o.orderId} is now visible in ${shipper?.name}’s workspace.` : o.orderId);
-      nav(`${ORDERS}/${o.id}?tab=booking`);
+      if (isNew) goTab('tracking', true);
     });
   };
 
   return (
-    <FormPage title="Booking Info" crumbs={crumbs} backTo={`${ORDERS}/${o.id}`} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save}>
-      {!st.ok ? <Blocked o={o} step="booking" reason={st.reason!} /> : <>
-        <L.FormSection icon="document" title="Booking Details">
-          <Grid>
-            <ReadOnlyF label="Order ID" value={o.orderId} />
-            <Fld name="bookingNo" label="Booking No." required error={shown.bookingNo} touch={e.touch}><L.TextInput id="f-bookingNo" value={v.bookingNo} onChange={(x: string) => set({ bookingNo: x.toUpperCase() })} placeholder="From the shipping line" /></Fld>
-            <Fld name="lineId" label="Shipping Line" required error={shown.lineId} touch={e.touch} hint={o.vessel ? 'Changing the line clears Vessel Info' : undefined}><L.SelectInput id="f-lineId" options={lines} value={v.lineId} onChange={(x: string) => set({ lineId: x })} placeholder="Select shipping line" /></Fld>
-          </Grid>
-          <Grid>
-            <Fld name="bookingDate" label="Booking Date" required error={shown.bookingDate} touch={e.touch}><L.DatePicker id="f-bookingDate" value={v.bookingDate} onChange={(x: string) => set({ bookingDate: x })} /></Fld>
-            <Fld name="cro" label="Booking Document (CRO)" touch={e.touch} hint="PDF or image"><FileSlot id="f-cro" value={v.cro} onChange={(f) => set({ cro: f })} /></Fld>
-            <Fld name="count" label="No. of Containers" required error={shown.count} touch={e.touch} hint="One section per container below"><L.NumberInput id="f-count" value={v.count} onChange={setCount} min={1} max={50} stepper /></Fld>
-          </Grid>
-        </L.FormSection>
-        {v.containers.map((c, i) => {
-          const drivers = db.drivers.filter((d) => d.companyId === c.companyId && (d.status === 'active' || d.id === c.driverId)).map((d) => ({ value: d.id, label: `${d.name} · ${d.cnic}` }));
-          const carriers = db.carriers.filter((d) => d.companyId === c.companyId && (d.status === 'active' || d.id === c.carrierId)).map((d) => ({ value: d.id, label: `${d.registration} · ${d.types.join(', ')}` }));
-          const k = (f: string) => `c${i}.${f}`;
-          return (
-            <L.FormSection key={c.id} icon="container" title={`Container ${i + 1}${c.containerNo ? ' · ' + c.containerNo : ''}`}
-              actions={i === 0 && v.containers.length > 1 ? <L.Button size="sm" variant="on-dark" icon="content_copy" label="Use yard, location and trucker for all"
-                onClick={() => set({ containers: v.containers.map((x, j) => (j === 0 ? x : { ...x, yardId: c.yardId, loadingLocation: c.loadingLocation, ...(x.companyId !== c.companyId ? { companyId: c.companyId, driverId: '', carrierId: '' } : {}) })) })} /> : undefined}>
-              <Grid>
-                <Fld name={k('containerNo')} label="Container No." required error={shown[k('containerNo')]} touch={e.touch}><L.TextInput id={'f-' + k('containerNo')} value={c.containerNo} onChange={(x: string) => setC(i, { containerNo: x.toUpperCase().replace(/\s/g, '').slice(0, 11) })} placeholder="e.g. MSKU1234567" /></Fld>
-                <Fld name={k('yardId')} label="Empty Yard" required error={shown[k('yardId')]} touch={e.touch} hint="From Container Pickup Locations"><L.SelectInput id={'f-' + k('yardId')} options={yards} value={c.yardId} onChange={(x: string) => setC(i, { yardId: x })} placeholder="Select empty yard" /></Fld>
-                <Fld name={k('loadingLocation')} label="Loading Location" required error={shown[k('loadingLocation')]} touch={e.touch} hint={o.shipperKind === 'LC' ? 'Warehouses from the exporter’s profile' : 'Premises of this shipper'}><L.SelectInput id={'f-' + k('loadingLocation')} options={locations} value={c.loadingLocation} onChange={(x: string) => setC(i, { loadingLocation: x })} placeholder={locations.length ? 'Select loading location' : 'No premises yet'} /></Fld>
-              </Grid>
-              <Grid>
-                <Fld name={k('companyId')} label="Trucker" required error={shown[k('companyId')]} touch={e.touch}><L.SelectInput id={'f-' + k('companyId')} options={companies} value={c.companyId} onChange={(x: string) => setC(i, { companyId: x, driverId: '', carrierId: '' })} placeholder="Select trucking company" /></Fld>
-                <Fld name={k('driverId')} label="Driver" required error={shown[k('driverId')]} touch={e.touch} hint={c.companyId && !drivers.length ? 'This company has no active drivers' : undefined}><L.SelectInput id={'f-' + k('driverId')} options={drivers} disabled={!c.companyId} value={c.driverId} onChange={(x: string) => setC(i, { driverId: x })} placeholder={c.companyId ? 'Select driver' : 'Select the trucker first'} /></Fld>
-                <Fld name={k('carrierId')} label="Carrier" required error={shown[k('carrierId')]} touch={e.touch} hint={c.companyId && !carriers.length ? 'This company has no active carriers' : undefined}><L.SelectInput id={'f-' + k('carrierId')} options={carriers} disabled={!c.companyId} value={c.carrierId} onChange={(x: string) => setC(i, { carrierId: x })} placeholder={c.companyId ? 'Select carrier' : 'Select the trucker first'} /></Fld>
-              </Grid>
-            </L.FormSection>
-          );
-        })}
-      </>}
-    </FormPage>
+    <StepFrame slot={slot} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save} onDiscard={() => setV(JSON.parse(start))} onDirty={onDirty}>
+      <L.FormSection icon="document" title="Booking Details">
+        <Grid>
+          <Fld name="bookingNo" label="Booking No." required error={shown.bookingNo} touch={e.touch}><L.TextInput id="f-bookingNo" value={v.bookingNo} onChange={(x: string) => set({ bookingNo: x.toUpperCase() })} placeholder="From the shipping line" /></Fld>
+          <Fld name="lineId" label="Shipping Line" required error={shown.lineId} touch={e.touch} hint={o.vessel ? 'Changing the line clears Vessel Info' : undefined}><L.SelectInput id="f-lineId" options={lines} value={v.lineId} onChange={(x: string) => set({ lineId: x })} placeholder="Select shipping line" /></Fld>
+          <Fld name="bookingDate" label="Booking Date" required error={shown.bookingDate} touch={e.touch}><L.DatePicker id="f-bookingDate" value={v.bookingDate} onChange={(x: string) => set({ bookingDate: x })} /></Fld>
+        </Grid>
+        <Grid>
+          <Fld name="cro" label="Booking Document (CRO)" touch={e.touch} hint="PDF or image"><FileSlot id="f-cro" value={v.cro} onChange={(f) => set({ cro: f })} /></Fld>
+          <Fld name="companyId" label="Trucker" required error={shown.companyId} touch={e.touch} hint={`Moves all ${v.containers.length} container${v.containers.length === 1 ? '' : 's'} (from the order)`}>
+            <L.SelectInput id="f-companyId" options={companies} value={v.companyId} placeholder="Select trucking company"
+              onChange={(x: string) => { e.clear('companyId'); set({ companyId: x, containers: v.containers.map((c) => ({ ...c, companyId: x, ...(x !== v.companyId ? { driverId: '', carrierId: '' } : {}) })) }); }} />
+          </Fld>
+          <Spacer />
+        </Grid>
+      </L.FormSection>
+      {v.containers.map((c, i) => {
+        const k = (f: string) => `c${i}.${f}`;
+        return (
+          <L.FormSection key={c.id} icon="container" title={`Container ${i + 1}${c.containerNo ? ' · ' + c.containerNo : ''}`}
+            actions={i === 0 && v.containers.length > 1 ? <L.Button size="sm" variant="on-dark" icon="content_copy" label="Use Yard and Location for All"
+              onClick={() => set({ containers: v.containers.map((x, j) => (j === 0 ? x : { ...x, yardId: c.yardId, loadingLocation: c.loadingLocation })) })} /> : undefined}>
+            <Grid>
+              <Fld name={k('containerNo')} label="Container No." required error={shown[k('containerNo')]} touch={e.touch}><L.TextInput id={'f-' + k('containerNo')} value={c.containerNo} onChange={(x: string) => setC(i, { containerNo: x.toUpperCase().replace(/\s/g, '').slice(0, 11) })} placeholder="e.g. MSKU1234567" /></Fld>
+              <Fld name={k('yardId')} label="Empty Yard" required error={shown[k('yardId')]} touch={e.touch} hint="From Container Pickup Locations"><L.SelectInput id={'f-' + k('yardId')} options={yards} value={c.yardId} onChange={(x: string) => setC(i, { yardId: x })} placeholder="Select empty yard" /></Fld>
+              <Fld name={k('loadingLocation')} label="Loading Location" required error={shown[k('loadingLocation')]} touch={e.touch} hint={o.shipperKind === 'LC' ? 'Warehouses from the exporter’s profile' : 'Premises of this shipper'}><L.SelectInput id={'f-' + k('loadingLocation')} options={locations} value={c.loadingLocation} onChange={(x: string) => setC(i, { loadingLocation: x })} placeholder={locations.length ? 'Select loading location' : 'No premises yet'} /></Fld>
+            </Grid>
+            <Grid>
+              <Fld name={k('driverId')} label="Driver" required error={shown[k('driverId')]} touch={e.touch} hint={v.companyId && !drivers.length ? 'This company has no active drivers' : undefined}><L.SelectInput id={'f-' + k('driverId')} options={drivers} disabled={!v.companyId} value={c.driverId} onChange={(x: string) => setC(i, { driverId: x })} placeholder={v.companyId ? 'Select driver' : 'Select the trucker first'} /></Fld>
+              <Fld name={k('carrierId')} label="Carrier" required error={shown[k('carrierId')]} touch={e.touch} hint={v.companyId && !carriers.length ? 'This company has no active carriers' : undefined}><L.SelectInput id={'f-' + k('carrierId')} options={carriers} disabled={!v.companyId} value={c.carrierId} onChange={(x: string) => setC(i, { carrierId: x })} placeholder={v.companyId ? 'Select carrier' : 'Select the trucker first'} /></Fld>
+              <Spacer />
+            </Grid>
+          </L.FormSection>
+        );
+      })}
+    </StepFrame>
   );
 }
 
 /* ================= Tracking Info ================= */
-export function TrackingForm() {
-  const { o, crumbs } = useStepOrder('tracking');
-  const nav = useNavigate();
+export function TrackingForm({ order: o, slot, onDirty, goTab }: StepProps) {
   const { saving, run } = useSaving();
   const e = useStepErrors();
-  const initial = o ? o.containers.map((c) => ({ id: c.id, no: c.containerNo, pickupDate: c.pickupDate || '', loadingDate: c.loadingDate || '', gateInDate: c.gateInDate || '' })) : [];
+  const initial = o.containers.map((c) => ({ id: c.id, no: c.containerNo, pickupDate: c.pickupDate || '', loadingDate: c.loadingDate || '', gateInDate: c.gateInDate || '' }));
   const [rows, setRows] = useState(initial);
   const [start] = useState(() => JSON.stringify(initial));
-  if (!o) return <NotFound module="Orders" href={ORDERS} />;
   const st = stepState(o, 'tracking');
+  if (!st.ok) return <Blocked step="tracking" reason={st.reason!} goTab={goTab} />;
   const today = todayISO();
   const errs: Errs = {};
   rows.forEach((r, i) => {
@@ -209,12 +225,11 @@ export function TrackingForm() {
       const containers = o.containers.map((c) => { const r = rows.find((x) => x.id === c.id)!; return { ...c, pickupDate: r.pickupDate, loadingDate: r.loadingDate, gateInDate: r.gateInDate }; });
       commit(o, { containers }, `${o.containers.some((c) => c.pickupDate) ? 'updated' : 'added'} tracking info for ${containers.length} container${containers.length > 1 ? 's' : ''}`);
       toast.success('Tracking info saved', o.shipperKind === 'LC' ? 'The exporter can see the container milestones.' : o.orderId);
-      nav(`${ORDERS}/${o.id}?tab=tracking`);
     });
   };
   return (
-    <FormPage title="Tracking Info" crumbs={crumbs} backTo={`${ORDERS}/${o.id}`} dirty={JSON.stringify(rows) !== start} saving={saving} onSave={save}>
-      {!st.ok ? <Blocked o={o} step="tracking" reason={st.reason!} /> : rows.map((r, i) => {
+    <StepFrame slot={slot} dirty={JSON.stringify(rows) !== start} saving={saving} onSave={save} onDiscard={() => setRows(JSON.parse(start))} onDirty={onDirty}>
+      {rows.map((r, i) => {
         const k = (f: string) => `t${i}.${f}`;
         return (
           <L.FormSection key={r.id} icon="container" title={`Container ${i + 1} · ${r.no}`}>
@@ -226,22 +241,21 @@ export function TrackingForm() {
           </L.FormSection>
         );
       })}
-    </FormPage>
+    </StepFrame>
   );
 }
 
 /* ================= Vessel Info ================= */
-export function VesselForm() {
-  const { db, o, crumbs } = useStepOrder('vessel');
-  const nav = useNavigate();
+export function VesselForm({ order: o, slot, onDirty, goTab }: StepProps) {
+  const db = useDb();
   const { saving, run } = useSaving();
   const e = useStepErrors();
-  const initial = { vesselId: o?.vessel?.vesselId || '', voyageNo: o?.vessel?.voyageNo || '', eta: o?.vessel?.eta || '', cutoff: o?.vessel?.cutoff || '', port: o?.vessel?.port || '' };
+  const initial = { vesselId: o.vessel?.vesselId || '', voyageNo: o.vessel?.voyageNo || '', eta: o.vessel?.eta || '', cutoff: o.vessel?.cutoff || '', port: o.vessel?.port || '' };
   const [v, setV] = useState(initial);
   const [start] = useState(() => JSON.stringify(initial));
   const [addOpen, setAddOpen] = useState(false);
-  if (!o) return <NotFound module="Orders" href={ORDERS} />;
   const st = stepState(o, 'vessel');
+  if (!st.ok) return <Blocked step="vessel" reason={st.reason!} goTab={goTab} />;
   const line = db.lines.find((l) => l.id === o.booking?.lineId);
   const vessels = db.vessels.filter((x) => x.lineId === line?.id && (x.status === 'active' || x.id === v.vesselId)).map((x) => ({ value: x.id, label: `${x.name} · ${x.type}` }));
   const set = (p: Partial<typeof v>) => setV({ ...v, ...p });
@@ -266,50 +280,55 @@ export function VesselForm() {
       ] : undefined;
       commit(o, { vessel }, `${o.vessel ? 'updated' : 'added'} vessel info · ${vname}, voyage ${vessel.voyageNo}`, changes);
       toast.success('Vessel info saved', `${vname} · voyage ${vessel.voyageNo}`);
-      nav(`${ORDERS}/${o.id}?tab=vessel`);
     });
   };
   return (
-    <FormPage title="Vessel Info" crumbs={crumbs} backTo={`${ORDERS}/${o.id}`} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save}
+    <StepFrame slot={slot} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save} onDiscard={() => setV(JSON.parse(start))} onDirty={onDirty}
       overlays={addOpen && line ? <VesselModal line={line} onClose={() => setAddOpen(false)} onSaved={(nv) => set({ vesselId: nv.id })} /> : null}>
-      {!st.ok ? <Blocked o={o} step="vessel" reason={st.reason!} /> : (
+      {(
         <L.FormSection icon="vessel" title="Vessel and Voyage" actions={line ? <L.Button size="sm" variant="on-dark" icon="add" label="Add Vessel" onClick={() => setAddOpen(true)} /> : undefined}>
           <Grid>
-            <ReadOnlyF label="Order ID" value={o.orderId} />
             <ReadOnlyF label="Shipping Line" value={line?.name || ''} hint="From Booking Info" />
             <Fld name="vesselId" label="Vessel Name" required error={shown.vesselId} touch={e.touch} hint={vessels.length ? `Vessels registered under ${line?.name}` : 'No vessels yet — use Add Vessel'}>
               <L.SelectInput id="f-vesselId" options={vessels} value={v.vesselId} onChange={(x: string) => set({ vesselId: x })} placeholder="Select vessel" />
             </Fld>
+            <Fld name="voyageNo" label="Voyage No." required error={shown.voyageNo} touch={e.touch}><L.TextInput id="f-voyageNo" value={v.voyageNo} onChange={(x: string) => set({ voyageNo: x })} placeholder="e.g. 247E" /></Fld>
           </Grid>
           <Grid>
-            <Fld name="voyageNo" label="Voyage No." required error={shown.voyageNo} touch={e.touch}><L.TextInput id="f-voyageNo" value={v.voyageNo} onChange={(x: string) => set({ voyageNo: x })} placeholder="e.g. 247E" /></Fld>
             <Fld name="cutoff" label="Cut-off Date & Time" required error={shown.cutoff} touch={e.touch} hint="Cargo and container deadline"><L.DatePicker id="f-cutoff" time value={v.cutoff} onChange={(x: string) => set({ cutoff: x })} /></Fld>
             <Fld name="eta" label="ETA (Estimated Time of Arrival)" required error={shown.eta} touch={e.touch} hint={`At ${o.destinationPort}`}><L.DatePicker id="f-eta" value={v.eta} onChange={(x: string) => set({ eta: x })} /></Fld>
-          </Grid>
-          <Grid>
             <Fld name="port" label="Port of Departure" required error={shown.port} touch={e.touch}><L.SelectInput id="f-port" options={PORTS_OF_DEPARTURE} value={v.port} onChange={(x: string) => set({ port: x })} placeholder="Select port" /></Fld>
-            <Spacer /><Spacer />
           </Grid>
         </L.FormSection>
       )}
-    </FormPage>
+    </StepFrame>
   );
 }
 
-/* ================= GD Info (LC only) ================= */
-export function GdForm() {
-  const { o, shipper, crumbs } = useStepOrder('gd');
-  const nav = useNavigate();
+/* ================= GD Info =================
+   LC: the agent enters the GD fields; weights, seals and FI numbers are fetched from the exporter (read-only).
+   NLC: there is no exporter workspace, so the agent enters everything except the container numbers. */
+type CW = { seal: string; gross: number | null; net: number | null; tare: number | null; temperature: string };
+export function GdForm({ order: o, slot, onDirty, goTab }: StepProps) {
+  const db = useDb();
+  const shipper = orderShipper(db, o);
   const { saving, run } = useSaving();
   const e = useStepErrors();
   const [fetching, setFetching] = useState(false);
-  const initial = { gdNumber: o?.gd?.gdNumber || '', gdDate: o?.gd?.gdDate || '', sdNumber: o?.gd?.sdNumber || '', blNumber: o?.gd?.blNumber || '', exportValue: o?.gd?.exportValue ?? null, blDoc: o?.gd?.blDoc || null };
+  const lc = o.shipperKind === 'LC';
+  const ex = o.exporter;
+  const initial = {
+    gdNumber: o.gd?.gdNumber || '', gdDate: o.gd?.gdDate || '', sdNumber: o.gd?.sdNumber || '', blNumber: o.gd?.blNumber || '', exportValue: o.gd?.exportValue ?? null, blDoc: o.gd?.blDoc || null,
+    // NLC only: entered by the agent
+    totalGross: ex?.totalGross ?? null, packages: ex?.packages ?? null, fi1: ex?.fi1 || '', fi2: ex?.fi2 || '', fi3: ex?.fi3 || '',
+    weights: Object.fromEntries(o.containers.map((c) => { const x = ex?.containers[c.containerNo]; return [c.containerNo, { seal: x?.seal || '', gross: x?.gross ?? null, net: x?.net ?? null, tare: x?.tare ?? null, temperature: x?.temperature || '' }]; })) as Record<string, CW>,
+  };
   const [v, setV] = useState(initial);
   const [start] = useState(() => JSON.stringify(initial));
-  if (!o) return <NotFound module="Orders" href={ORDERS} />;
   const st = stepState(o, 'gd');
+  if (!st.ok) return <Blocked step="gd" reason={st.reason!} goTab={goTab} />;
   const set = (p: Partial<typeof v>) => setV({ ...v, ...p });
-  const ex = o.exporter;
+  const setW = (no: string, p: Partial<CW>) => set({ weights: { ...v.weights, [no]: { ...v.weights[no], ...p } } });
   const shared = !!ex?.shared;
   const errs: Errs = {
     gdNumber: !v.gdNumber.trim() ? 'Enter the GD number' : undefined,
@@ -318,6 +337,10 @@ export function GdForm() {
     exportValue: !v.exportValue || v.exportValue <= 0 ? 'Enter the export value in USD' : undefined,
     blDoc: !v.blDoc ? 'Upload the BL document' : undefined,
   };
+  if (!lc) o.containers.forEach((c) => {
+    const w = v.weights[c.containerNo];
+    if (w && w.net !== null && w.gross !== null && w.net > w.gross) errs[`w.${c.containerNo}.net`] = 'Net weight can’t be more than the gross weight';
+  });
   const shown = e.show(errs);
   const fetchAgain = () => {
     setFetching(true);
@@ -332,34 +355,41 @@ export function GdForm() {
     if (!e.submit(errs)) return;
     run(() => {
       const gd: GdInfo = { gdNumber: v.gdNumber.trim().toUpperCase(), gdDate: v.gdDate, sdNumber: v.sdNumber.trim().toUpperCase(), blNumber: v.blNumber.trim().toUpperCase(), exportValue: v.exportValue, blDoc: v.blDoc };
-      const { after } = commit(o, { gd }, `${o.gd ? 'updated' : 'added'} GD info ${gd.gdNumber}`);
-      toast.success('GD info saved', after === 'gd' ? 'The order stays at GD Info until the exporter shares the missing data.' : `${o.orderId} moves to Invoice Charges.`);
-      nav(`${ORDERS}/${o.id}?tab=gd`);
+      const patch: Partial<Order> = { gd };
+      if (!lc) {
+        const containers: ExporterShare['containers'] = {};
+        Object.entries(v.weights).forEach(([no, w]) => {
+          if (w.seal || w.gross !== null || w.net !== null || w.tare !== null || w.temperature) containers[no] = { seal: w.seal.trim().toUpperCase(), gross: w.gross || 0, net: w.net || 0, tare: w.tare || 0, temperature: w.temperature.trim() };
+        });
+        patch.exporter = { shared: true, totalGross: v.totalGross ?? undefined, packages: v.packages ?? undefined, fi1: v.fi1.trim(), fi2: v.fi2.trim(), fi3: v.fi3.trim(), containers };
+      }
+      const { after } = commit(o, patch, `${o.gd ? 'updated' : 'added'} GD info ${gd.gdNumber}`);
+      toast.success('GD info saved', lc && after === 'gd' ? 'The order stays at GD until the exporter shares the missing data.' : o.orderId);
     });
   };
   const fetched = (label: string, value: string | undefined) => (
     <div className="ca-field"><L.Field label={label} prefilled hint={shared ? 'From the exporter' : 'Not shared by the exporter yet'}><L.TextInput value={value || ''} readOnly placeholder="—" /></L.Field></div>
   );
   return (
-    <FormPage title="GD Info" crumbs={crumbs} backTo={`${ORDERS}/${o.id}`} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save}>
-      {!st.ok ? <Blocked o={o} step="gd" reason={st.reason!} /> : <>
-        <L.FormSection icon="document" title="Goods Declaration">
-          <Grid>
-            <Fld name="gdNumber" label="GD Number" required error={shown.gdNumber} touch={e.touch}><L.TextInput id="f-gdNumber" value={v.gdNumber} onChange={(x: string) => set({ gdNumber: x })} placeholder="e.g. KPAF-EX-118204" /></Fld>
-            <Fld name="gdDate" label="GD Submission Date" required error={shown.gdDate} touch={e.touch}><L.DatePicker id="f-gdDate" value={v.gdDate} onChange={(x: string) => set({ gdDate: x })} /></Fld>
-            <Fld name="sdNumber" label="SD Number" touch={e.touch}><L.TextInput id="f-sdNumber" value={v.sdNumber} onChange={(x: string) => set({ sdNumber: x })} placeholder="Shipping declaration no." /></Fld>
-          </Grid>
-          <Grid>
-            <Fld name="blNumber" label="BL Number" required error={shown.blNumber} touch={e.touch}><L.TextInput id="f-blNumber" value={v.blNumber} onChange={(x: string) => set({ blNumber: x })} placeholder="Bill of lading no." /></Fld>
-            <Fld name="exportValue" label="Export Value (USD)" required error={shown.exportValue} touch={e.touch}><L.AmountInput id="f-exportValue" currency="USD" value={v.exportValue} onChange={(x: number | null) => set({ exportValue: x })} placeholder="0.00" /></Fld>
-            <Fld name="blDoc" label="BL Document" required error={shown.blDoc} touch={e.touch}><FileSlot id="f-blDoc" value={v.blDoc} onChange={(f) => set({ blDoc: f })} invalid={!!shown.blDoc} /></Fld>
-          </Grid>
-        </L.FormSection>
+    <StepFrame slot={slot} dirty={JSON.stringify(v) !== start} saving={saving} onSave={save} onDiscard={() => setV(JSON.parse(start))} onDirty={onDirty}>
+      <L.FormSection icon="document" title="Goods Declaration">
+        <Grid>
+          <Fld name="gdNumber" label="GD Number" required error={shown.gdNumber} touch={e.touch}><L.TextInput id="f-gdNumber" value={v.gdNumber} onChange={(x: string) => set({ gdNumber: x })} placeholder="e.g. KPAF-EX-118204" /></Fld>
+          <Fld name="gdDate" label="GD Submission Date" required error={shown.gdDate} touch={e.touch}><L.DatePicker id="f-gdDate" value={v.gdDate} onChange={(x: string) => set({ gdDate: x })} /></Fld>
+          <Fld name="sdNumber" label="SD Number" touch={e.touch}><L.TextInput id="f-sdNumber" value={v.sdNumber} onChange={(x: string) => set({ sdNumber: x })} placeholder="Shipping declaration no." /></Fld>
+        </Grid>
+        <Grid>
+          <Fld name="blNumber" label="BL Number" required error={shown.blNumber} touch={e.touch}><L.TextInput id="f-blNumber" value={v.blNumber} onChange={(x: string) => set({ blNumber: x })} placeholder="Bill of lading no." /></Fld>
+          <Fld name="exportValue" label="Export Value (USD)" required error={shown.exportValue} touch={e.touch}><L.AmountInput id="f-exportValue" currency="USD" value={v.exportValue} onChange={(x: number | null) => set({ exportValue: x })} placeholder="0.00" /></Fld>
+          <Fld name="blDoc" label="BL Document" required error={shown.blDoc} touch={e.touch}><FileSlot id="f-blDoc" value={v.blDoc} onChange={(f) => set({ blDoc: f })} invalid={!!shown.blDoc} /></Fld>
+        </Grid>
+      </L.FormSection>
+      {lc ? (
         <L.FormSection icon="sync" title="From the Exporter’s Workspace"
-          actions={<L.Button size="sm" variant="on-dark" icon="refresh" label={shared ? 'Fetch again' : 'Fetch from exporter'} loading={fetching} onClick={fetchAgain} />}>
+          actions={<L.Button size="sm" variant="on-dark" icon="refresh" label={shared ? 'Fetch Again' : 'Fetch from Exporter'} loading={fetching} onClick={fetchAgain} />}>
           <Grid>
-            {fetched('Total gross weight (kg)', shared ? kg(ex?.totalGross) : '')}
-            {fetched('No. of packages', shared ? ex?.packages?.toLocaleString('en-US') : '')}
+            {fetched('Total Gross Weight (kg)', shared ? kg(ex?.totalGross) : '')}
+            {fetched('No. of Packages', shared ? ex?.packages?.toLocaleString('en-US') : '')}
             {fetched('FI Number 1', shared ? ex?.fi1 : '')}
           </Grid>
           <Grid>
@@ -377,8 +407,40 @@ export function GdForm() {
             rows={o.containers.map((c) => { const x = ex?.containers[c.containerNo]; return { id: c.id, no: c.containerNo, seal: x?.seal || '—', gross: x ? kg(x.gross) : '—', net: x ? kg(x.net) : '—', tare: x ? kg(x.tare) : '—', temp: x?.temperature || '—' }; })}
           />
         </L.FormSection>
-      </>}
-    </FormPage>
+      ) : (
+        <>
+          <L.FormSection icon="inventory" title="Weights and FI Numbers">
+            <Grid>
+              <Fld name="totalGross" label="Total Gross Weight (kg)" touch={e.touch}><L.AmountInput id="f-totalGross" prefix="kg" value={v.totalGross} onChange={(x: number | null) => set({ totalGross: x })} /></Fld>
+              <Fld name="packages" label="No. of Packages" touch={e.touch}><L.NumberInput id="f-packages" value={v.packages} onChange={(x: number | null) => set({ packages: x })} min={0} /></Fld>
+              <Fld name="fi1" label="FI Number 1" touch={e.touch}><L.TextInput id="f-fi1" value={v.fi1} onChange={(x: string) => set({ fi1: x.toUpperCase() })} placeholder="e.g. FI-2026-4408" /></Fld>
+            </Grid>
+            <Grid>
+              <Fld name="fi2" label="FI Number 2" touch={e.touch}><L.TextInput id="f-fi2" value={v.fi2} onChange={(x: string) => set({ fi2: x.toUpperCase() })} /></Fld>
+              <Fld name="fi3" label="FI Number 3" touch={e.touch}><L.TextInput id="f-fi3" value={v.fi3} onChange={(x: string) => set({ fi3: x.toUpperCase() })} /></Fld>
+              <Spacer />
+            </Grid>
+          </L.FormSection>
+          {o.containers.map((c, i) => {
+            const w = v.weights[c.containerNo];
+            const k = (f: string) => `w.${c.containerNo}.${f}`;
+            return (
+              <L.FormSection key={c.id} icon="container" title={`Container ${i + 1} · ${c.containerNo}`}>
+                <Grid>
+                  <Fld name={k('seal')} label="Seal #" touch={e.touch}><L.TextInput id={'f-' + k('seal')} value={w.seal} onChange={(x: string) => setW(c.containerNo, { seal: x.toUpperCase() })} placeholder="e.g. SL784506" /></Fld>
+                  <Fld name={k('gross')} label="Gross Weight (kg)" touch={e.touch}><L.AmountInput id={'f-' + k('gross')} prefix="kg" value={w.gross} onChange={(x: number | null) => setW(c.containerNo, { gross: x })} /></Fld>
+                  <Fld name={k('net')} label="Net Weight (kg)" error={shown[k('net')]} touch={e.touch}><L.AmountInput id={'f-' + k('net')} prefix="kg" value={w.net} onChange={(x: number | null) => setW(c.containerNo, { net: x })} /></Fld>
+                </Grid>
+                <Grid>
+                  <Fld name={k('tare')} label="Tare Weight (kg)" touch={e.touch}><L.AmountInput id={'f-' + k('tare')} prefix="kg" value={w.tare} onChange={(x: number | null) => setW(c.containerNo, { tare: x })} /></Fld>
+                  <Fld name={k('temperature')} label="Temperature" touch={e.touch}><L.TextInput id={'f-' + k('temperature')} value={w.temperature} onChange={(x: string) => setW(c.containerNo, { temperature: x })} placeholder="e.g. -18 °C" /></Fld>
+                  <Spacer />
+                </Grid>
+              </L.FormSection>
+            );
+          })}
+        </>
+      )}
+    </StepFrame>
   );
 }
-
