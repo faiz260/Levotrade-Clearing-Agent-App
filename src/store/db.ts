@@ -87,7 +87,7 @@ function migrate4to5(old: DB): DB {
 }
 
 /** v5 → v6: Settlement Management. Settlement IDs become STL-000001 (receipts keep their number);
- *  carrier payments, Dray Off entries and reminders are added from the seed, only for parties that still exist. */
+ *  carrier payments, Additional Entry records and reminders are added from the seed, only for parties that still exist. */
 function migrate5to6(old: DB): DB {
   const fresh = buildSeed();
   const stl = (r: string) => r.replace(/^RCPT-/, 'STL-');

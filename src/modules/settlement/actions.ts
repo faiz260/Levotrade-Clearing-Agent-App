@@ -95,7 +95,7 @@ function changes(old: { amount: number; method: string; date: string; reference:
   return c.length ? c : undefined;
 }
 
-/* ---------- Dray Off: Additional Expense / Discount (FR-11-UC-06) ---------- */
+/* ---------- Additional Entry: Additional Expense / Discount (FR-11-UC-06) ---------- */
 export function addEntry(e: Omit<AdditionalEntry, 'id' | 'entryId' | 'createdAt' | 'createdBy'>) {
   return once(() => {
     const db = getDb();

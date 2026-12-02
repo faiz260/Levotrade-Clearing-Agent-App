@@ -25,6 +25,20 @@ export const trackingDone = (o: Order) => o.containers.length > 0 && o.container
 export const gdAgentDone = (o: Order) => !!(o.gd && o.gd.gdNumber && o.gd.gdDate && o.gd.blNumber && o.gd.exportValue);
 export const exporterDone = (o: Order) => !!(o.exporter && o.exporter.shared && o.containers.every((c) => o.exporter!.containers[c.containerNo]));
 
+/* ---------- Dray-Off ---------- */
+export type ContainerStatus = 'drayed' | 'gatein' | 'loaded' | 'picked' | 'awaiting';
+export const containerStatus = (c: OrderContainer): ContainerStatus =>
+  c.drayOff ? 'drayed' : c.gateInDate ? 'gatein' : c.loadingDate ? 'loaded' : c.pickupDate ? 'picked' : 'awaiting';
+export const CONTAINER_STATUS: Record<ContainerStatus, { label: string; tone: string; status: string }> = {
+  drayed: { label: 'Drayed Off', tone: 'warning', status: 'pending' },
+  gatein: { label: 'Gate-In', tone: 'success', status: 'active' },
+  loaded: { label: 'Loaded', tone: 'info', status: 'draft' },
+  picked: { label: 'Picked Up', tone: 'info', status: 'draft' },
+  awaiting: { label: 'Awaiting Pick Up', tone: 'neutral', status: 'draft' },
+};
+/** Every container in the booking has been drayed off. */
+export const allDrayedOff = (o: Order) => o.containers.length > 0 && o.containers.every((c) => !!c.drayOff);
+
 /** The step the order is waiting on next. */
 export function stageOf(o: Order): Stage {
   if (!o.booking) return 'pending';

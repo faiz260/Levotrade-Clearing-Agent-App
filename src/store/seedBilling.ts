@@ -105,7 +105,7 @@ export function buildBilling(orders: Order[]): BillingSeed {
     { id: 'cp2', receiptNo: 'STL-000006', companyId: 'tc3', date: day(11, 20), amount: 5000, method: 'Cash', bank: '', reference: '', notes: 'Advance for the next trip', attachment: null, createdAt: iso(11, 20, 12), createdBy: ACC },
   ];
   carrierPayments.forEach((c) => activity.push({ id: `ba-cp-${c.id}`, module: 'settlement', recordId: c.receiptNo, action: 'created', text: `paid ${c.receiptNo} · PKR ${c.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} to the carrier`, user: ACC, at: c.createdAt }));
-  // Dray Off: additional expense and discount at shipper level.
+  // Additional Entry: additional expense and discount at shipper level.
   const adjustments: AdditionalEntry[] = [
     { id: 'ae1', entryId: 'AE-6694-1127', shipperKind: 'LC', shipperId: 'lc2', date: day(11, 27), type: 'expense', head: 'BL Surrender Charges', amount: 3500, remarks: 'For OD-MJS-1911-000001', createdAt: iso(11, 27, 11), createdBy: ACC },
     { id: 'ae2', entryId: 'AE-2318-1120', shipperKind: 'NLC', shipperId: 'sh5', date: day(11, 20), type: 'discount', head: 'Seasonal Discount', amount: 1000, remarks: '', createdAt: iso(11, 20, 16), createdBy: ACC },

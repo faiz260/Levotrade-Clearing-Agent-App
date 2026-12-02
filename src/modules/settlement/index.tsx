@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { SETTLE } from '../../app/nav';
 import { L, toast } from '../../ds';
 import { Shell } from '../../app/Shell';
 import { getDb, useDb } from '../../store/db';
@@ -14,10 +15,10 @@ import { kindTag } from '../orders/lists';
 import { BILLINGS, LEDGER } from '../billing/actions';
 import { money, payStatus, round2, shipperBalance } from '../billing/calc';
 import { masterInvoicePages } from '../billing/invoices';
-import { CARRIER_LEDGER, DEFAULT_INTERVAL, DRAY_OFF, SETTLEMENTS, dmy, duesFor, nextReminder, payType, reminderSetting, shipperEmail, shipperTxns } from './calc';
+import { CARRIER_LEDGER, DEFAULT_INTERVAL, ADDITIONAL, SETTLEMENTS, dmy, duesFor, nextReminder, payType, reminderSetting, shipperEmail, shipperTxns } from './calc';
 import { runDueReminders, saveReminderSetting, sendReminderNow } from './actions';
 import { SettlementForm, SettlementsList } from './settlements';
-import { DrayOffList } from './drayoff';
+import { AdditionalEntryList } from './additionalEntry';
 import { CarrierLedgerList, CarrierLedgerPage } from './carrierLedger';
 import { TxnTable } from './ui';
 
@@ -65,6 +66,7 @@ export function LedgerList() {
           { id: 'rm', icon: 'check_circle', label: 'Received this month', value: whole(receivedMonth) },
         ]}
         actions={[
+          <L.Button key="ae" icon="add_circle" label="Additional Entry" onClick={() => nav(ADDITIONAL)} />,
           <ExportButton key="ex" fileName="shipper-ledger" headers={['Shipper name', 'Shipper type', 'Outstanding (PKR)', 'Advance (PKR)', 'Unpaid orders', 'Last settled', 'Last payment on']}
             rows={() => rows.map((r) => [r.name, r.kind, r.outstanding, r.advance, r.unpaid, dmy(r.lastSettled), dmy(r.lastPayment)])} />,
         ]}
@@ -236,6 +238,7 @@ export function ShipperLedger() {
         backLabel={`Back to ${TITLE}`}
         actions={[
           <L.Button key="ac" icon="history" label="Activity" onClick={() => nav(`${LEDGER}/${ref}/activity`)} />,
+          <L.Button key="ae" icon="add_circle" label="Additional Entry" onClick={() => nav(ADDITIONAL)} />,
           <L.Button key="rm" icon="notifications" label="Reminder Settings" onClick={() => setRemind(true)} />,
           <L.Button key="mi" icon="picture_as_pdf" label="Master Invoice" onClick={() => setMaster(true)} />,
           <L.Button key="pay" variant="primary" icon="add" label="Add Settlement" onClick={() => nav(addHref)} />,
@@ -333,9 +336,9 @@ function SettlementsActivity() {
   const db = useDb();
   return <ActivityPage title="Activity" crumbs={[HOME, { label: 'Settlements', href: SETTLEMENTS }, { label: 'Activity' }]} entries={db.activity.filter((a) => a.module === 'settlement' && /^(recorded|paid|edited)/.test(a.text))} />;
 }
-function DrayOffActivity() {
+function AdditionalActivity() {
   const db = useDb();
-  return <ActivityPage title="Activity" crumbs={[HOME, { label: 'Dray Off', href: DRAY_OFF }, { label: 'Activity' }]} entries={db.activity.filter((a) => a.module === 'settlement' && /^added (additional expense|discount)/.test(a.text))} />;
+  return <ActivityPage title="Activity" crumbs={[HOME, { label: TITLE, href: LEDGER }, { label: 'Additional Entry', href: ADDITIONAL }, { label: 'Activity' }]} entries={db.activity.filter((a) => a.module === 'settlement' && /^added (additional expense|discount)/.test(a.text))} />;
 }
 
 export const settlementRoutes = [
@@ -343,8 +346,9 @@ export const settlementRoutes = [
   { path: `${SETTLEMENTS}/activity`, element: <SettlementsActivity /> },
   { path: `${SETTLEMENTS}/new`, element: <SettlementForm /> },
   { path: `${SETTLEMENTS}/:id/edit`, element: <SettlementForm /> },
-  { path: DRAY_OFF, element: <DrayOffList /> },
-  { path: `${DRAY_OFF}/activity`, element: <DrayOffActivity /> },
+  { path: ADDITIONAL, element: <AdditionalEntryList /> },
+  { path: `${ADDITIONAL}/activity`, element: <AdditionalActivity /> },
+  { path: `${SETTLE}/dray-off`, element: <Navigate to={ADDITIONAL} replace /> },
   { path: CARRIER_LEDGER, element: <CarrierLedgerList /> },
   { path: `${CARRIER_LEDGER}/:id`, element: <CarrierLedgerPage /> },
   { path: LEDGER, element: <LedgerList /> },

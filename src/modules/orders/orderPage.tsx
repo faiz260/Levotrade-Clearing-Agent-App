@@ -8,9 +8,10 @@ import { Shell } from '../../app/Shell';
 import { DiscardConfirm } from '../../engine/Confirm';
 import { fmtDate, fmtDateTime } from '../../lib/format';
 import { NotFound } from '../common';
-import { ORDERS, STEP_LABEL, nextStep, orderShipper, orderStatusBadge, shipperRef, stageOf, stepState, type StepId } from './logic';
+import { ORDERS, STEP_LABEL, allDrayedOff, nextStep, orderShipper, orderStatusBadge, shipperRef, stageOf, stepState, type StepId } from './logic';
 import { BookingForm, GdForm, TrackingForm, VesselForm, type StepProps } from './steps';
-import { StateChip, kindTag, useOrderActions } from './lists';
+import { DrayedOffChip, StateChip, kindTag, useOrderActions } from './lists';
+import { DrayOffDialog, DrayOffTab } from './drayOff';
 import { allDocuments } from './documents';
 
 
@@ -23,6 +24,8 @@ export function OrderPage() {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [dirty, setDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<string | null>(null);
+  const [draySel, setDraySel] = useState<string[]>([]);
+  const [drayOpen, setDrayOpen] = useState(false);
   const o = db.orders.find((x) => x.id === id);
   if (!o) return <NotFound module="Orders" href={ORDERS} />;
   const shipper = orderShipper(db, o);
@@ -33,7 +36,7 @@ export function OrderPage() {
   const vessel = db.vessels.find((v) => v.id === o.vessel?.vesselId);
   const docs = allDocuments(o);
   const next = nextStep(o);
-  const tabIds = ['booking', 'tracking', 'vessel', 'gd', 'documents'];
+  const tabIds = ['booking', 'tracking', 'vessel', 'gd', 'documents', 'drayoff'];
   const tab = tabIds.includes(sp.get('tab') || '') ? sp.get('tab')! : next || 'booking';
   const setTab = (t: string) => setSp((x) => { x.set('tab', t); return x; }, { replace: true });
   const goTab = (t: string, force?: boolean) => { if (force) { setDirty(false); setTab(t); } else if (dirty && t !== tab) setPendingTab(t); else setTab(t); };
@@ -70,6 +73,12 @@ export function OrderPage() {
         />
       ),
     },
+    {
+      id: 'drayoff', label: 'Dray Off', count: o.containers.filter((c) => c.drayOff).length || undefined,
+      actions: [<L.Button key="dray" size="sm" variant="primary" icon="local_shipping" label={draySel.length ? `Dray Off (${draySel.length})` : 'Dray Off'}
+        disabled={!draySel.length || o.status !== 'active'} disabledReason={o.status !== 'active' ? 'Activate the order first' : 'Select one or more gated-in containers'} onClick={() => setDrayOpen(true)} />],
+      content: <DrayOffTab order={o} selected={draySel} onSelect={setDraySel} />,
+    },
   ];
 
   const summary = (
@@ -98,7 +107,7 @@ export function OrderPage() {
         variant="detail"
         breadcrumb={[HOME, { label: 'Orders', href: ORDERS }, { label: shipper?.name || '', href: listHref }, { label: o.orderId }]}
         title={o.orderId}
-        status={<span className="ca-title-tags">{kindTag(o.shipperKind)}<L.StatusBadge {...orderStatusBadge(o)} />{o.status === 'active' && stage !== 'completed' ? <StateChip stage={stage} kind={o.shipperKind} /> : null}</span>}
+        status={<span className="ca-title-tags">{kindTag(o.shipperKind)}<L.StatusBadge {...orderStatusBadge(o)} />{o.status === 'active' && allDrayedOff(o) ? <DrayedOffChip /> : o.status === 'active' && stage !== 'completed' ? <StateChip stage={stage} kind={o.shipperKind} /> : null}</span>}
         actions={[
           <L.MenuButton key="dc" variant="outline" icon="article" label="Documents" align="end"
             items={[
@@ -116,6 +125,7 @@ export function OrderPage() {
       />
       {summary}
       <L.DetailTabs tabs={tabs} value={tab} onChange={(t: string) => goTab(t)} />
+      <DrayOffDialog order={o} ids={draySel} open={drayOpen} onClose={() => setDrayOpen(false)} onDone={() => { setDrayOpen(false); setDraySel([]); }} />
       {acts.host}
       <DiscardConfirm open={!!pendingTab} onKeep={() => setPendingTab(null)}
         onDiscard={() => { const t = pendingTab!; setPendingTab(null); setDirty(false); if (t === '__back') nav(listHref); else setTab(t); }} />

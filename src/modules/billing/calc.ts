@@ -97,7 +97,7 @@ export function shipperBalance(db: DB, kind: string, id: string) {
   const billed = orders.reduce((s, o) => s + o.billed, 0);
   const paid = pays.reduce((s, p) => s + p.amount, 0);
   const allocated = pays.reduce((s, p) => s + p.allocations.reduce((x, a) => x + a.amount, 0), 0);
-  // Dray Off: additional expenses add to, discounts reduce, the shipper-level receivable (not allocated to orders).
+  // Additional Entry: additional expenses add to, discounts reduce, the shipper-level receivable (not allocated to orders).
   const expenses = entries.filter((e) => e.kind === 'expense').reduce((s, e) => s + e.debit, 0);
   const discounts = entries.filter((e) => e.kind === 'discount').reduce((s, e) => s + e.credit, 0);
   const orderOutstanding = orders.reduce((s, o) => s + Math.max(o.outstanding, 0), 0);

@@ -178,6 +178,8 @@ export interface OrderContainer {
   pickupDate?: string;
   loadingDate?: string;
   gateInDate?: string;
+  /** Dray-Off: the container was taken out of the terminal after gate-in. */
+  drayOff?: { at: string; by: string; reason: string } | null;
 }
 export interface Booking {
   bookingNo: string;

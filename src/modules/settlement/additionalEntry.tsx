@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { L, toast } from '../../ds';
 import { useDb } from '../../store/db';
-import { ExportButton, ListPage, ModalForm } from '../../engine/pages';
+import { ExportButton, HOME, ListPage, ModalForm } from '../../engine/pages';
 import { todayISO } from '../../lib/format';
 import { LEDGER } from '../billing/actions';
 import { money } from '../billing/calc';
 import { shipperRef, shipperView } from '../orders/logic';
 import { kindTag } from '../orders/lists';
-import { DRAY_OFF, dmy } from './calc';
+import { ADDITIONAL, dmy } from './calc';
 import { addEntry } from './actions';
 
-const TITLE = 'Dray Off';
+const TITLE = 'Additional Entry';
 
-/* ================= Dray Off: Additional Expenses & Discounts (FR-11-UC-06) ================= */
-export function DrayOffList() {
+/* ================= Additional Entry: Additional Expenses & Discounts (FR-11-UC-06) ================= */
+export function AdditionalEntryList() {
   const db = useDb();
   const [add, setAdd] = useState(false);
   const rows = (db.adjustments || []).map((a) => ({
@@ -28,8 +28,9 @@ export function DrayOffList() {
       <ListPage
         title={TITLE}
         info="Additional expenses and discounts against a shipper. They adjust the shipper’s balance without changing any order or invoice."
-        loadingKey="dray-off"
-        activityHref={`${DRAY_OFF}/activity`}
+        loadingKey="additional-entries"
+        crumbs={[HOME, { label: 'Shipper\u2019s Ledger', href: LEDGER }, { label: TITLE }]}
+        activityHref={`${ADDITIONAL}/activity`}
         stats={[
           { id: 'n', icon: 'account_balance', label: 'Entries', value: rows.length },
           { id: 'ex', icon: 'add_circle', label: 'Additional expenses', value: whole(sum('expense')) },
@@ -37,7 +38,7 @@ export function DrayOffList() {
           { id: 'net', icon: 'stat-money', label: 'Net effect on receivables', value: whole(sum('expense') - sum('discount')) },
         ]}
         actions={[
-          <ExportButton key="ex" fileName="dray-off" headers={['Entry ID', 'Date', 'Shipper', 'Shipper Type', 'Type', 'Account Head', 'Amount (PKR)']}
+          <ExportButton key="ex" fileName="additional-entries" headers={['Entry ID', 'Date', 'Shipper', 'Shipper Type', 'Type', 'Account Head', 'Amount (PKR)']}
             rows={() => rows.map((r) => [r.entryId, dmy(r.date), r.shipper, r.kind, r.type === 'expense' ? 'Additional Expense' : 'Discount', r.head, r.amount])} />,
           <L.Button key="add" variant="primary" icon="add" label="Add" onClick={() => setAdd(true)} />,
         ]}

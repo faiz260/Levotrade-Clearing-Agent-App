@@ -11,7 +11,7 @@ import { StatusConfirm } from '../../engine/Confirm';
 import { toggleStatus } from '../../engine/records';
 import { fmtDate } from '../../lib/format';
 import { NotFound } from '../common';
-import { ORDERS, STEP_LABEL, docsReason, documentsPending, orderStatusBadge, orderStatusKey, parseRef, shipperRef, shipperView, stageOf, statesFor, stepState, type StepId } from './logic';
+import { ORDERS, STEP_LABEL, allDrayedOff, docsReason, documentsPending, orderStatusBadge, orderStatusKey, parseRef, shipperRef, shipperView, stageOf, statesFor, stepState, type StepId } from './logic';
 import { DocumentsHost, useDocuments } from './documents';
 
 export const kindTag = (kind: 'LC' | 'NLC') => <L.Tag kind={kind === 'LC' ? 'lc' : 'nlc'} label={kind} />;
@@ -130,6 +130,10 @@ export function useOrderActions() {
 }
 
 /** Order state: the step the order is on. Drawn as progress dots + label so it never reads as a status pill. */
+/** Secondary status once every container in the booking is drayed off. */
+export function DrayedOffChip() {
+  return <span className="ca-state ca-state--drayed" title="Every container in this booking has been drayed off"><L.Icon name="local_shipping" size={14} /><span className="ca-state__label">Drayed Off</span></span>;
+}
 export function StateChip({ stage, kind }: { stage: Stage; kind: ShipperKind }) {
   const steps = statesFor(kind);
   const at = steps.findIndex((s) => s.id === stage);
@@ -159,7 +163,7 @@ export function ShipperOrders() {
       id: o.id, orderId: o.orderId, stage: st, status: o.status, containers: o.containers.map((c) => c.containerNo),
       containerText: o.containers.map((c) => c.containerNo).join(' '), booking: o.booking?.bookingNo || '',
       destination: { label: o.destinationPort, code: countryCode(o.destinationCountry) }, destText: `${o.destinationPort}, ${o.destinationCountry}`, country: o.destinationCountry,
-      recDate: o.orderDate, rec: o, statusKey: orderStatusKey(o), state: o.status === 'active' && st !== 'completed' ? st : '',
+      recDate: o.orderDate, rec: o, statusKey: orderStatusKey(o), state: o.status === 'active' && allDrayedOff(o) ? 'drayed' : o.status === 'active' && st !== 'completed' ? st : '',
     };
   }).sort((a, b) => b.recDate.localeCompare(a.recDate));
   type Row = (typeof rows)[number];
@@ -191,7 +195,7 @@ export function ShipperOrders() {
         status={kindTag(shipper.kind)}
         actions={[
           <ExportButton key="ex" fileName={`orders-${shipper.code}`} headers={['Order ID', 'Container No.(s)', 'Booking No.', 'Destination', 'Rec. Date', 'Status', 'State']}
-            rows={() => rows.map((r) => [r.orderId, r.containerText, r.booking || '-', r.destText, fmtDate(r.recDate), orderStatusBadge(r.rec).label || 'Inactive', statesFor(r.rec.shipperKind).find((x) => x.id === r.state)?.label || '-'])} />,
+            rows={() => rows.map((r) => [r.orderId, r.containerText, r.booking || '-', r.destText, fmtDate(r.recDate), orderStatusBadge(r.rec).label || 'Inactive', (r.state === 'drayed' ? 'Drayed Off' : statesFor(r.rec.shipperKind).find((x) => x.id === r.state)?.label) || '-'])} />,
           <L.Button key="add" variant="primary" icon="add" label="Add Order" disabled={shipper.status !== 'active'} disabledReason="This shipper is inactive" onClick={() => nav(addHref)} />,
         ]}
       />
@@ -203,7 +207,7 @@ export function ShipperOrders() {
         tabs={tabs}
         searchPlaceholder="Search order ID, container or booking no."
         filters={[
-          { id: 'state', label: 'State', options: states.map((s) => ({ value: s.id, label: s.label })) },
+          { id: 'state', label: 'State', options: [...states.map((s) => ({ value: s.id, label: s.label })), { value: 'drayed', label: 'Drayed Off' }] },
           { id: 'country', label: 'Destination Country', options: countries.map((c) => ({ value: c, label: c })) },
           { id: 'recDate', label: 'Rec. Date (From – To)', type: 'daterange', icon: 'calendar' },
         ]}
@@ -214,7 +218,7 @@ export function ShipperOrders() {
           { id: 'destination', label: 'Destination', type: 'flag', priority: 'medium', width: 150 },
           { id: 'recDate', label: 'Rec. Date', priority: 'medium', render: (r: Row) => <span className="type-table-cell">{fmtDate(r.recDate)}</span> },
           { id: 'statusKey', label: 'Status', priority: 'high', width: 130, render: (r: Row) => <L.StatusBadge {...orderStatusBadge(r.rec)} /> },
-          { id: 'state', label: 'State', priority: 'high', width: 190, render: (r: Row) => (r.state ? <StateChip stage={r.state as Stage} kind={r.rec.shipperKind} /> : <span className="ca-muted">-</span>) },
+          { id: 'state', label: 'State', priority: 'high', width: 190, render: (r: Row) => (r.state === 'drayed' ? <DrayedOffChip /> : r.state ? <StateChip stage={r.state as Stage} kind={r.rec.shipperKind} /> : <span className="ca-muted">-</span>) },
           {
             id: 'docs', label: 'Documents', priority: 'high', sticky: 'end', width: 140, locked: true,
             render: (r: Row) => (

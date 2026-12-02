@@ -338,3 +338,8 @@ b, strong { font-weight: 600; }
 .ca-mi-foot__brand b { letter-spacing: .08em; font-weight: 600; }
 .ca-txn td:has(.ca-wrap) { white-space: normal; }
 .ca-txn .ca-wrap { white-space: normal; display: block; min-width: 170px; max-width: 240px; }
+.ca-state--drayed { border-style: solid; border-color: var(--warning-border, #E9B949); background: var(--warning-bg, #FFF8E6); color: var(--warning-text, #7A4D00); }
+.ca-state--drayed .lt-icon { color: inherit; }
+.ca-dray-sel { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+.ca-dray-sel__label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--neutral-700); }
+.ca-dray-note { font-size: 13px; line-height: 18px; margin: var(--space-3) 0 0; }

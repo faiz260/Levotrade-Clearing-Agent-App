@@ -14,7 +14,6 @@ const DESCRIPTIONS: Record<string, string> = {
   carriers: 'Trucking companies, carriers and drivers',
   billing: 'Charges and invoices per order',
   settlements: 'Receipts from shippers, payments to carriers',
-  'dray-off': 'Additional expenses and discounts',
   'shipper-ledger': 'Receivables, Master Invoice and reminders',
   'carrier-ledger': 'Payables and advances per carrier',
   users: 'People in this workspace',

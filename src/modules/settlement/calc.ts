@@ -6,7 +6,8 @@ import { parseRef, shipperRef, shipperView } from '../orders/logic';
 /* Settlement Management (FR-11): pure figures shared by the settlement pages. */
 
 export const SETTLEMENTS = `${SETTLE}/settlements`;
-export const DRAY_OFF = `${SETTLE}/dray-off`;
+/** Additional Entry (FR-11-UC-06): additional expenses and discounts. Opened from the Shipper's Ledger. */
+export const ADDITIONAL = `${SETTLE}/additional-entries`;
 export const CARRIER_LEDGER = `${SETTLE}/carrier-service-ledger`;
 
 export type Category = 'shipper' | 'carrier' | 'ff';
@@ -19,7 +20,7 @@ export const PAYMENT_TYPES = ['Cash', 'Cheque', 'Bank Transfer', 'Online (IBFT /
 /** Older receipts used "Bank transfer"; show them with the current label. */
 export const payType = (m: string) => (m === 'Bank transfer' ? 'Bank Transfer' : m);
 
-/** DD-MM-YYYY (FR-11 ledgers, Dray Off and the Master Invoice). */
+/** DD-MM-YYYY (FR-11 ledgers, Additional Entry and the Master Invoice). */
 export function dmy(iso?: string | null) {
   if (!iso) return '—';
   const d = new Date(iso.length === 10 ? iso + 'T00:00:00' : iso);

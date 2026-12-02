@@ -10,7 +10,6 @@ export const NAV: NavSectionDef[] = [
     id: 'ops', label: 'Operations', items: [
       { id: 'orders', label: 'Orders', icon: 'assignment', path: '/orders' },
       { id: 'settlements', label: 'Settlements', icon: 'account_balance', path: `${SETTLE}/settlements` },
-      { id: 'dray-off', label: 'Dray Off', icon: 'account_balance', path: `${SETTLE}/dray-off` },
       { id: 'shipper-ledger', label: 'Shipper\'s Ledger', icon: 'receipt_long', path: `${SETTLE}/shipper-ledger` },
       { id: 'carrier-ledger', label: 'Carrier Service Ledger', icon: 'local_shipping', path: `${SETTLE}/carrier-service-ledger` },
     ],
