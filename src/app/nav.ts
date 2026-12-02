@@ -1,6 +1,7 @@
 /* Ocean Gate (Clearance Agent) side menu. Menu label = page title = breadcrumb label. */
-export interface NavLeafDef { id: string; label: string; path: string }
-export interface NavItemDef { id: string; label: string; icon: string; path?: string; children?: NavLeafDef[] }
+/** isNew: carries the green New tag (feature added in this web app, not in the original Levotrade system). */
+export interface NavLeafDef { id: string; label: string; path: string; isNew?: boolean }
+export interface NavItemDef { id: string; label: string; icon: string; path?: string; children?: NavLeafDef[]; isNew?: boolean }
 export interface NavSectionDef { id: string; label: string; items: NavItemDef[] }
 
 export const SETTLE = '/settlement-management';
@@ -9,9 +10,9 @@ export const NAV: NavSectionDef[] = [
   {
     id: 'ops', label: 'Operations', items: [
       { id: 'orders', label: 'Orders', icon: 'assignment', path: '/orders' },
-      { id: 'settlements', label: 'Settlements', icon: 'account_balance', path: `${SETTLE}/settlements` },
+      { id: 'settlements', label: 'Settlements', icon: 'account_balance', path: `${SETTLE}/settlements`, isNew: true },
       { id: 'shipper-ledger', label: 'Shipper\'s Ledger', icon: 'receipt_long', path: `${SETTLE}/shipper-ledger` },
-      { id: 'carrier-ledger', label: 'Carrier Service Ledger', icon: 'local_shipping', path: `${SETTLE}/carrier-service-ledger` },
+      { id: 'carrier-ledger', label: 'Carrier Service Ledger', icon: 'local_shipping', path: `${SETTLE}/carrier-service-ledger`, isNew: true },
     ],
   },
   {
@@ -27,9 +28,14 @@ export const NAV: NavSectionDef[] = [
   {
     id: 'rep', label: 'Reports', items: [
       { id: 'reports', label: 'System Reports', icon: 'bar_chart', children: [
-        { id: 'report-orders', label: 'Order Report', path: '/system-reports/order-report' },
-        { id: 'report-carrier', label: 'Carrier Service Report', path: '/system-reports/carrier-service-report' },
-        { id: 'report-lines', label: 'Shipping Line Report', path: '/system-reports/shipping-line-report' },
+        { id: 'rpt-difference', label: 'Order Billing Difference', path: '/system-reports/order-billing-difference', isNew: true },
+        { id: 'rpt-owned', label: 'Owned Carrier Service', path: '/system-reports/owned-carrier-service', isNew: true },
+        { id: 'rpt-outstanding', label: 'Shipper Outstanding', path: '/system-reports/shipper-outstanding' },
+        { id: 'rpt-collection', label: 'Collection and Settlement', path: '/system-reports/collection-and-settlement' },
+        { id: 'rpt-payables', label: 'Carrier Payables', path: '/system-reports/carrier-payables' },
+        { id: 'rpt-additional', label: 'Additional Entry', path: '/system-reports/additional-entry' },
+        { id: 'rpt-operations', label: 'Order Operations', path: '/system-reports/order-operations' },
+        { id: 'rpt-drayoff', label: 'Dray Off', path: '/system-reports/dray-off' },
       ] },
     ],
   },
@@ -59,6 +65,7 @@ export function pathFor(id: string): string | undefined {
 
 /** Longest matching menu path wins. */
 export function activeIdFor(pathname: string): string {
+  if (pathname === '/system-reports') return 'rpt-difference';
   let best = { id: 'home', len: 0 };
   for (const f of flat) {
     if (f.path === '/') continue;

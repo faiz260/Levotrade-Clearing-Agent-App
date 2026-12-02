@@ -11,6 +11,7 @@ import {
 import { F, Grid, Spacer, StatusF, cnicErr, fmtPhone, maskCnic, normPhone, phoneErr, req, useForm , PkPhone } from '../engine/form';
 import { StatusConfirm } from '../engine/Confirm';
 import { addActivity, meta, saveRecord, statusLabel, toggleStatus } from '../engine/records';
+import { NewTag } from '../engine/newTag';
 import { NotFound } from './common';
 
 const TITLE = 'Carrier Management';
@@ -159,7 +160,7 @@ function CompanyFormPage() {
           <StatusF form={form} />
           <F form={form} name="address" label="Office Address" qualifier="(optional)"><L.TextInput placeholder="Street, area, city" /></F>
           <div className="ca-field ca-field--check">
-            <L.CheckboxField label="Owned" checked={form.values.owned} onChange={(x: boolean) => form.set('owned')(x)} />
+            <L.CheckboxField label={<span className="ca-label-new">Owned <NewTag features={['owned']} compact /></span>} checked={form.values.owned} onChange={(x: boolean) => form.set('owned')(x)} />
           </div>
         </Grid>
       </L.FormSection>
@@ -199,7 +200,7 @@ function CompanyPage() {
         { label: 'Focal Person Name', value: c.focalPerson },
         { label: 'Contact Number', value: fmtPhone(c.contact) },
         { label: 'Office Address', value: c.address, span: 2 },
-        { label: 'Ownership', value: c.owned ? <L.Tag label="Owned" color="green" /> : 'Not owned' },
+        { label: 'Ownership', value: <span className="ca-label-new">{c.owned ? <L.Tag label="Owned" color="green" /> : 'Not owned'}<NewTag features={['owned']} compact /></span> },
         { label: 'Status', value: <L.StatusBadge status={c.status} /> },
         { label: 'Carriers', value: `${carriers.length} (${carriers.filter((x) => x.status === 'active').length} active)` },
         { label: 'Drivers', value: `${drivers.length} (${drivers.filter((x) => x.status === 'active').length} active)` },

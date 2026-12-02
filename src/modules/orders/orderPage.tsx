@@ -12,6 +12,7 @@ import { ORDERS, STEP_LABEL, allDrayedOff, nextStep, orderShipper, orderStatusBa
 import { BookingForm, GdForm, TrackingForm, VesselForm, type StepProps } from './steps';
 import { DrayedOffChip, StateChip, kindTag, useOrderActions } from './lists';
 import { DrayOffDialog, DrayOffTab } from './drayOff';
+import { NewTag } from '../../engine/newTag';
 import { allDocuments } from './documents';
 
 
@@ -85,7 +86,10 @@ export function OrderPage() {
     <L.DetailsCard title="Order Summary" icon="inventory_2" columns={4} items={[
       { label: 'Shipper', value: <a className="ca-link" href={listHref}>{shipper?.name}</a> },
       { label: 'Shipper Type', value: lc ? 'Levotrade Shipper (LC)' : 'My Shipper (NLC)' },
-      { label: 'Service Type', value: o.serviceTypes.join(', ') },
+      {
+        label: <span className="ca-label-new">Service Type <NewTag features={['services']} compact /></span>,
+        value: <span className="ca-ro-checks">{['Clearance Agent', 'Freight Forwarding'].map((sv) => <L.CheckboxField key={sv} label={sv === 'Clearance Agent' ? 'Clearance Agent' : 'Freight Forwarder'} checked={o.serviceTypes.includes(sv)} disabled onChange={() => undefined} />)}</span>,
+      },
       { label: 'Order Date', value: fmtDate(o.orderDate) },
       { label: 'Commodity Type', value: o.commodityCategory },
       { label: 'Packaging', value: `${o.packaging} · ${o.packagingType}` },

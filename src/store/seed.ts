@@ -1,7 +1,7 @@
 import { buildBilling } from './seedBilling';
 import type { Activity, Base, DB, Notification, Perm, Role, Status, User } from './types';
 import { ASSIGNED_MODULES } from './constants';
-import { buildOrders, LC_PROFILES } from './seedOrders';
+import { applySeedDray, buildOrders, LC_PROFILES } from './seedOrders';
 
 /* Dummy data for the Ocean Gate Clearance Agent workspace. Dates sit in Oct–Nov 2026. */
 
@@ -216,7 +216,8 @@ export function buildSeed(): DB {
     { id: 'n4', module: 'masterdata', icon: 'local_shipping', message: 'Sindh Container Carriers was deactivated', at: at(20, 15, 12), unread: false, href: '/carrier-management/tc6', moduleLabel: 'Carrier Management' },
   ];
 
-  const ord = buildOrders();
+  const built = buildOrders();
+  const ord = { ...built, ...applySeedDray(built.orders, built.activity) };
   notifications.unshift(
     { id: 'n5', module: 'clients', icon: 'inventory_2', message: 'Mujahid Seafoods shared the Bill of Lading for OD-MJS-1911-000001', at: at(22, 12, 10), unread: true, href: '/orders/od1?tab=documents', moduleLabel: 'Orders' },
     { id: 'n6', module: 'warning', icon: 'hourglass_top', message: 'Al-Hilal Exports hasn’t shared weights for OD-ALH-1311-000010 yet', at: at(26, 9, 40), unread: true, href: '/orders/od4?tab=gd', moduleLabel: 'Orders' },
@@ -226,7 +227,7 @@ export function buildSeed(): DB {
     { id: 'n7', module: 'billing', icon: 'payments', message: 'Ayesha Khan recorded STL-000001 · PKR 40,000.00 from Mujahid Seafoods', at: at(26, 10, 5), unread: true, href: '/settlement-management/shipper-ledger/lc-lc2', moduleLabel: 'Shipper\'s Ledger' },
   );
   return {
-    version: 6,
+    version: 7,
     companies, carriers, drivers, commodities, yards, lines, vessels, shippers, premises, lcShippers, users, roles,
     orders: ord.orders, lcProfiles: LC_PROFILES,
     billings: bill.billings, ledger: bill.ledger, payments: bill.payments,

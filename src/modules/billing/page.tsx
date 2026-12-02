@@ -14,6 +14,7 @@ import { ORDERS, orderShipper, shipperRef } from '../orders/logic';
 import { kindTag } from '../orders/lists';
 import { BILLINGS, LEDGER, billingBlockedReason, billingFor, canBill, hasCa, hasFf, newBilling, previewSubmit, saveDraft, submitBilling, type Draft } from './actions';
 import { billingErrors, billingTotals, countsAsCarrier, money, refreshPlan, round2, type SectionTotals } from './calc';
+import { NewTag } from '../../engine/newTag';
 import { InvoicePdf, orderTax } from './invoices';
 
 const pick = (b: Billing): Draft => ({ lines: b.lines, tax: b.tax, arrangement: b.arrangement, exchangeRate: b.exchangeRate, rateDate: b.rateDate });
@@ -399,7 +400,7 @@ function AddCharges({ service, onClose, onAdd }: { service: ServiceKey | null; o
   return (
     <ModalForm open={!!service} title="Add Charges (PKR)" description={service ? `Adds a line to ${SERVICE_LABEL[service]}.` : ''} dirty={dirty} onClose={onClose} onSave={save}>
       <div className="ca-field">
-        <L.Field label="Expense Type" required hint="Carrier Service counts toward the order’s carrier cost">
+        <L.Field label="Expense Type" required qualifier={<NewTag features={['expenseType']} compact />} hint="Carrier Service counts toward the order’s carrier cost">
           <L.RadioGroup direction="row" value={v.type} onChange={(x: string) => setV({ ...v, type: x as 'carrier' | 'na' })} options={[{ value: 'carrier', label: 'Carrier Service' }, { value: 'na', label: 'N/A' }]} />
         </L.Field>
       </div>

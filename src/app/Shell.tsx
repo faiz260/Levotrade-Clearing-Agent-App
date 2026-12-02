@@ -25,7 +25,8 @@ export function Shell({ width = 'full', children }: { width?: 'full' | 'detail' 
   const [q, setQ] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const sections = useMemo(() => NAV.map((s) => ({ id: s.id, label: s.label, items: s.items.map((i) => ({ id: i.id, label: i.label, icon: i.icon, children: i.children?.map((c) => ({ id: c.id, label: c.label })) })) })), []);
+  const withNew = (label: string, isNew?: boolean) => (isNew ? <span className="ca-label-new ca-nav-new" title={`${label} · New feature (not in the original Levotrade system)`}><span className="ca-nav-new__text">{label}</span><span className="ca-new ca-new--sm">New</span></span> : label);
+  const sections = useMemo(() => NAV.map((s) => ({ id: s.id, label: s.label, items: s.items.map((i) => ({ id: i.id, label: withNew(i.label, i.isNew), icon: i.icon, children: i.children?.map((c) => ({ id: c.id, label: withNew(c.label, c.isNew) })) })) })), []); // eslint-disable-line react-hooks/exhaustive-deps
   const activeId = activeIdFor(loc.pathname);
 
   const results = useMemo(() => {

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { SETTLE } from '../../app/nav';
 import { L, toast } from '../../ds';
 import { Shell } from '../../app/Shell';
 import { getDb, useDb } from '../../store/db';
 import { ActivityPage, ExportButton, HOME, ListPage, ModalForm } from '../../engine/pages';
-import { ConfirmDialog } from '../../engine/Confirm';
+import { NewTag } from '../../engine/newTag';
 import { PrintablePdf } from '../../engine/print';
 import { fmtDateTime, todayISO } from '../../lib/format';
 import { NotFound } from '../common';
@@ -37,6 +37,7 @@ export function LedgerList() {
   const nav = useNavigate();
   const [master, setMaster] = useState<string | null>(null);
   const [remind, setRemind] = useState<string | null>(null);
+  const [sendTo, setSendTo] = useState<string | null>(null);
   const shippers = [
     ...db.shippers.map((s) => ({ kind: 'NLC' as const, id: s.id })),
     ...db.lcShippers.map((s) => ({ kind: 'LC' as const, id: s.id })),
@@ -57,6 +58,7 @@ export function LedgerList() {
     <>
       <ListPage
         title={TITLE}
+        status={<NewTag features={['masterInvoice', 'reminder']} />}
         loadingKey="shipper-ledger"
         activityHref={`${LEDGER}/activity`}
         stats={[
@@ -93,9 +95,10 @@ export function LedgerList() {
                     { id: 'view', label: 'View Ledger', icon: 'visibility' },
                     { id: 'pay', label: 'Add Settlement', icon: 'payments' },
                     { id: 'master', label: 'Master Invoice Format', icon: 'picture_as_pdf' },
+                    { id: 'send', label: 'Send Payment Reminder', icon: 'send' },
                     { id: 'remind', label: 'Reminder Settings', icon: 'notifications' },
                   ]}
-                  onAction={(a: string) => (a === 'view' ? nav(`${LEDGER}/${r.id}`) : a === 'pay' ? nav(`${SETTLEMENTS}/new?category=shipper&shipper=${r.id}`) : a === 'master' ? setMaster(r.id) : setRemind(r.id))}
+                  onAction={(a: string) => (a === 'view' ? nav(`${LEDGER}/${r.id}`) : a === 'pay' ? nav(`${SETTLEMENTS}/new?category=shipper&shipper=${r.id}`) : a === 'master' ? setMaster(r.id) : a === 'send' ? askReminder(r.id, setSendTo) : setRemind(r.id))}
                 />
               ),
             },
@@ -105,6 +108,7 @@ export function LedgerList() {
       />
       {mref ? <MasterInvoice kind={mref.kind} id={mref.id} onClose={() => setMaster(null)} /> : null}
       <ReminderSettings shipper={remind} onClose={() => setRemind(null)} />
+      <SendReminderDialog shipper={sendTo} onClose={() => setSendTo(null)} />
     </>
   );
 }
@@ -233,7 +237,7 @@ export function ShipperLedger() {
         variant="detail"
         breadcrumb={[HOME, { label: TITLE, href: LEDGER }, { label: s.name }]}
         title={s.name}
-        status={kindTag(s.kind)}
+        status={<span className="ca-title-tags">{kindTag(s.kind)}<NewTag features={['masterInvoice', 'reminder']} /></span>}
         onBack={() => nav(LEDGER)}
         backLabel={`Back to ${TITLE}`}
         actions={[
@@ -261,6 +265,53 @@ export function ShipperLedger() {
   );
 }
 
+/* ================= Send Payment Reminder (Levotrade Nu US02) ================= */
+/** Why a reminder can't go out right now, or null. */
+export function reminderBlock(ref: string): string | null {
+  const db = getDb();
+  const email = shipperEmail(db, ref);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return 'The shipper has no valid email address. Add one to the shipper profile first.';
+  const d = duesFor(db, ref);
+  if (!d.orders) return 'This shipper has no unpaid invoices, so there is nothing to remind.';
+  if (d.net <= 0) return 'Net outstanding dues are zero or less after the available advance, so no reminder is needed.';
+  return null;
+}
+export function askReminder(ref: string, open: (r: string) => void) {
+  const why = reminderBlock(ref);
+  if (why) { toast.danger('Payment reminder not sent', why); return; }
+  open(ref);
+}
+/** Confirmation, then the reminder goes to the saved email with a freshly generated Master_Invoice.pdf. */
+export function SendReminderDialog({ shipper, onClose }: { shipper: string | null; onClose: () => void }) {
+  const db = useDb();
+  const [sending, setSending] = useState(false);
+  const busy = useRef(false);
+  if (!shipper) return null;
+  const p = parseRef(shipper)!;
+  const name = shipperView(db, p.kind, p.id)?.name || '';
+  const email = shipperEmail(db, shipper);
+  const send = () => {
+    if (busy.current) return; // one submission per confirmation, however often it's clicked
+    const why = reminderBlock(shipper);
+    if (why) { toast.danger('Payment reminder not sent', why); onClose(); return; }
+    busy.current = true;
+    setSending(true);
+    setTimeout(() => {
+      const r = sendReminderNow(shipper);
+      busy.current = false;
+      setSending(false); onClose();
+      if (r.result === 'sent') toast.success('Payment reminder sent', `${r.to} · Net dues ${money(r.amount)} · ${r.orders} unpaid invoice${r.orders === 1 ? '' : 's'} · Master_Invoice.pdf attached`);
+      else toast.danger('Payment reminder not sent', 'The email couldn’t be sent. Nothing was changed; try again.');
+    }, 800);
+  };
+  return (
+    <L.Modal open size="sm" icon="send" title="Send Payment Reminder" onClose={() => !sending && onClose()}
+      footer={[<L.Button key="c" variant="ghost" label="Cancel" disabled={sending} onClick={onClose} />, <L.Button key="s" variant="primary" icon="send" label="Send Reminder" loading={sending} onClick={send} />]}>
+      <p className="ca-confirm-text">Are you sure you want to send a payment reminder to <b>{name}</b> at <b>{email}</b>? The latest Master Invoice will be attached.</p>
+    </L.Modal>
+  );
+}
+
 /* ================= Reminder Settings (FR-11-UC-07) ================= */
 function ReminderSettings({ shipper, onClose }: { shipper: string | null; onClose: () => void }) {
   const db = useDb();
@@ -270,7 +321,6 @@ function ReminderSettings({ shipper, onClose }: { shipper: string | null; onClos
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [sending, setSending] = useState(false);
   useEffect(() => { if (shipper) { const c = reminderSetting(getDb(), shipper); setV({ enabled: c.enabled, interval: c.interval }); setTried(false); } }, [shipper]);
   if (!shipper) return null;
   const p = parseRef(shipper)!;
@@ -286,15 +336,6 @@ function ReminderSettings({ shipper, onClose }: { shipper: string | null; onClos
     setSaving(true);
     setTimeout(() => { saveReminderSetting(shipper, v.enabled, v.interval!); setSaving(false); onClose(); toast.success('Reminder settings saved', v.enabled ? `${name} · every ${v.interval} day${v.interval === 1 ? '' : 's'}` : `${name} · automatic reminders off`); }, 400);
   };
-  const send = () => {
-    setSending(true);
-    setTimeout(() => {
-      const r = sendReminderNow(shipper);
-      setSending(false); setConfirm(false);
-      if (r.result === 'sent') toast.success('Reminder sent', `${r.to} · ${money(r.amount)} across ${r.orders} order${r.orders === 1 ? '' : 's'} · Master_Invoice.pdf attached`);
-      else toast.danger('Reminder not sent', 'Add a valid email address to the shipper profile first');
-    }, 700);
-  };
   return (
     <>
       <ModalForm open={open} size="md" title="Reminder Settings" description={`${name} · ${email || 'no email on file'}`}
@@ -308,12 +349,11 @@ function ReminderSettings({ shipper, onClose }: { shipper: string | null; onClos
           <div className="ca-field"><L.Field label="Next Automatic Reminder" prefilled><L.TextInput className="ca-locked" icon="lock" value={nextText} readOnly disabled /></L.Field></div>
           <div className="ca-field--span2 ca-remind-now">
             <div><b>Send Reminder Now</b><br /><span className="ca-muted">{d.net > 0 ? `${money(d.net)} outstanding across ${d.orders} order${d.orders === 1 ? '' : 's'}. Doesn’t change the automatic schedule.` : 'Nothing is outstanding, so there’s nothing to remind.'}</span></div>
-            <L.Button icon="send" label="Send Reminder Now" disabled={d.net <= 0 || !email} disabledReason={!email ? 'The shipper has no email address' : 'Nothing is outstanding'} onClick={() => setConfirm(true)} />
+            <L.Button icon="send" label="Send Reminder Now" onClick={() => askReminder(shipper, () => setConfirm(true))} />
           </div>
         </div>
       </ModalForm>
-      <ConfirmDialog open={confirm} title="Send payment reminder?" description={`To ${name} at ${email} · ${money(d.net)} · Master Invoice attached`}
-        confirmLabel="Send Reminder" confirmIcon="send" tone="default" loading={sending} onConfirm={send} onCancel={() => setConfirm(false)} />
+      <SendReminderDialog shipper={confirm ? shipper : null} onClose={() => setConfirm(false)} />
     </>
   );
 }

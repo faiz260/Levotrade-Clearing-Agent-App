@@ -64,6 +64,8 @@ export function ListPage(p: {
   title: string;
   crumbs?: Crumb[];
   info?: string;
+  /** Shown beside the title, e.g. the green New tag. */
+  status?: ReactNode;
   actions?: ReactNode[];
   activityHref?: string;
   stats?: { id: string; icon: string; label: string; value: string | number }[];
@@ -87,7 +89,7 @@ export function ListPage(p: {
   ];
   return (
     <Shell>
-      <L.PageHeader variant="list" breadcrumb={p.crumbs || [HOME, { label: p.title }]} title={p.title} info={p.info} actions={actions} />
+      <L.PageHeader variant="list" breadcrumb={p.crumbs || [HOME, { label: p.title }]} title={p.title} status={p.status} info={p.info} actions={actions} />
       {p.stats ? <L.StatGroup items={p.stats} /> : null}
       <L.DataTableCard selectable={false} pageSize={10} {...p.table} loading={loading} empty={empty} />
     </Shell>
@@ -97,6 +99,7 @@ export function ListPage(p: {
 /* ---------- Page form: header B → sections → sticky Discard / Save ---------- */
 export function FormPage(p: {
   title: string;
+  status?: ReactNode;
   crumbs: Crumb[];
   backTo: string;
   dirty: boolean;
@@ -116,6 +119,7 @@ export function FormPage(p: {
           variant="detail"
           breadcrumb={p.crumbs}
           title={p.title}
+          status={p.status}
           onBack={leave}
           backLabel={'Back to ' + (p.crumbs[p.crumbs.length - 2]?.label || 'list')}
           actions={[

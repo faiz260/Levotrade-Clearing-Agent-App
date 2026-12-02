@@ -1,3 +1,5 @@
+import { ReportPage, ReportsHome } from './modules/reports/engine';
+import { REPORTS } from './modules/reports/defs';
 import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { L } from './ds';
@@ -60,9 +62,8 @@ export default function App() {
         <Route path="/setup-password/:token" element={<PasswordSetupPage />} />
         <Route path="/" element={<Guard><HomePage /></Guard>} />
         {routes.map((r) => <Route key={r.path} path={r.path} element={<Guard>{r.element}</Guard>} />)}
-        <Route path="/system-reports/order-report" element={<Guard><PlaceholderPage title="Order Report" parent="System Reports" icon="bar_chart" text="Reports are not part of this prototype yet." /></Guard>} />
-        <Route path="/system-reports/carrier-service-report" element={<Guard><PlaceholderPage title="Carrier Service Report" parent="System Reports" icon="bar_chart" text="Reports are not part of this prototype yet." /></Guard>} />
-        <Route path="/system-reports/shipping-line-report" element={<Guard><PlaceholderPage title="Shipping Line Report" parent="System Reports" icon="bar_chart" text="Reports are not part of this prototype yet." /></Guard>} />
+        <Route path="/system-reports" element={<Guard><ReportsHome reports={REPORTS} /></Guard>} />
+        {REPORTS.map((r) => <Route key={r.id} path={`/system-reports/${r.slug}`} element={<Guard><ReportPage key={r.id} def={r} /></Guard>} />)}
         <Route path="/system-utility/activity-log" element={<Guard><ActivityLogPage /></Guard>} />
         <Route path="/system-utility/workspace-settings" element={<Guard><PlaceholderPage title="Workspace Settings" parent="System Utility" icon="settings" text="Workspace settings are not part of this prototype yet." /></Guard>} />
         <Route path="*" element={<Guard><PlaceholderPage title="Page not found" icon="search_off" text="This page doesn’t exist. Use the side menu to find what you need." /></Guard>} />

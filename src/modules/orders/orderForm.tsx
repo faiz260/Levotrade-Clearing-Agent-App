@@ -9,6 +9,7 @@ import { F, Grid, ReadOnlyF, Spacer, StatusF, req, useForm } from '../../engine/
 import { addActivity, meta, saveRecord, statusLabel } from '../../engine/records';
 import { fmtDate, todayISO } from '../../lib/format';
 import { NotFound } from '../common';
+import { NewTag } from '../../engine/newTag';
 import { ORDERS, nextOrderId, parseRef, shipperRef, shipperView } from './logic';
 
 type OForm = {
@@ -131,7 +132,7 @@ export function OrderForm() {
                   onChange={(x: string) => form.setMany({ shipperId: x, commodityCategory: kind === 'LC' ? '' : v.commodityCategory })} />
               </L.Field></div>}
           <div className="ca-field" id="f-serviceTypes">
-            <L.Field label="Service Type" required error={form.errors.serviceTypes}>
+            <L.Field label="Service Type" required qualifier={<NewTag features={['services']} compact />} error={form.errors.serviceTypes}>
               <ServiceChecks value={v.serviceTypes} onChange={(x) => form.set('serviceTypes')(x)} />
             </L.Field>
           </div>

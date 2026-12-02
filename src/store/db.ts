@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { buildSeed } from './seed';
+import { applySeedDray } from './seedOrders';
 import { CURRENT_USER } from './constants';
 import type { Activity, ActivityAction, Billing, DB, Notification } from './types';
 import { uid } from '../lib/format';
@@ -7,7 +8,7 @@ import { uid } from '../lib/format';
 /* Seeded in-memory store, persisted to localStorage (one copy per browser). */
 const KEY = 'levotrade-ca-demo';
 const SESSION_KEY = 'levotrade-ca-session';
-const VERSION = 6;
+const VERSION = 7;
 
 function load(): DB {
   try {
@@ -15,7 +16,7 @@ function load(): DB {
     if (raw) {
       const parsed = JSON.parse(raw) as DB;
       if (parsed.version === VERSION) return parsed;
-      const chain: [number, (d: DB) => DB][] = [[1, migrate1to2], [2, migrate2to3], [3, migrate3to4], [4, migrate4to5], [5, migrate5to6]];
+      const chain: [number, (d: DB) => DB][] = [[1, migrate1to2], [2, migrate2to3], [3, migrate3to4], [4, migrate4to5], [5, migrate5to6], [6, migrate6to7]];
       if (parsed.version >= 1 && parsed.version < VERSION) return chain.filter(([v]) => v >= parsed.version).reduce((d, [, f]) => f(d), parsed);
     }
   } catch {
@@ -109,6 +110,12 @@ function migrate5to6(old: DB): DB {
     notifications: old.notifications.map((n) => ({ ...n, message: n.message.replace(/RCPT-/g, 'STL-') })),
     counters: { ...old.counters, receiptSeq: seq + cps.length },
   };
+}
+
+/** v6 → v7: one sample Dray Off case for the reports (only if that container is still gated in). */
+function migrate6to7(old: DB): DB {
+  const r = applySeedDray(old.orders, old.activity);
+  return { ...old, version: 7, orders: r.orders, activity: r.activity };
 }
 
 let state: DB = load();

@@ -188,3 +188,15 @@ export function buildOrders(): { orders: Order[]; activity: Activity[]; orderSeq
   });
   return { orders, activity, orderSeq };
 }
+
+/** One seeded Dray Off case (FR-13-UC-08 sample): the second container of OD-MJS-1911-000001. */
+export const SEED_DRAY = { orderId: 'od1', containerNo: 'MNBU3304128', at: '2026-11-27T05:30:00.000Z', by: 'Sana Iqbal', reason: 'Shipper held one container back for re-inspection; moved out of the terminal to the warehouse.' };
+export function applySeedDray(orders: Order[], activity: Activity[]): { orders: Order[]; activity: Activity[] } {
+  const o = orders.find((x) => x.id === SEED_DRAY.orderId);
+  const c = o?.containers.find((x) => x.containerNo === SEED_DRAY.containerNo);
+  if (!o || !c || !c.gateInDate || c.drayOff) return { orders, activity };
+  return {
+    orders: orders.map((x) => (x.id === o.id ? { ...x, containers: x.containers.map((y) => (y.id === c.id ? { ...y, drayOff: { at: SEED_DRAY.at, by: SEED_DRAY.by, reason: SEED_DRAY.reason } } : y)) } : x)),
+    activity: [...activity, { id: 'oa-dray-seed', module: 'orders', recordId: o.id, action: 'updated', text: `drayed off container ${c.containerNo}`, user: SEED_DRAY.by, at: SEED_DRAY.at, changes: [{ field: 'Reason', to: SEED_DRAY.reason }, { field: c.containerNo, from: 'Gate-In', to: 'Drayed Off' }] }],
+  };
+}

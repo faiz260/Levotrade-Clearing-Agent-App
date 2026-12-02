@@ -7,6 +7,7 @@ import { NotFound } from '../common';
 const num = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 import { money } from '../billing/calc';
 import { CARRIER_LEDGER, SETTLEMENTS, carrierBalance, carrierCode, carrierTxns, dmy, outsourced } from './calc';
+import { NewTag } from '../../engine/newTag';
 import { TxnTable } from './ui';
 
 const TITLE = 'Carrier Service Ledger';
@@ -22,6 +23,7 @@ export function CarrierLedgerList() {
   return (
     <ListPage
       title={TITLE}
+      status={<NewTag features={['carrierLedger']} />}
       info="Outsourced carrier service providers only. Expenses come from posted order billing (Actual Paid); payments come from carrier settlements."
       loadingKey="carrier-ledger"
       stats={[
@@ -78,7 +80,7 @@ export function CarrierLedgerPage() {
         variant="detail"
         breadcrumb={[HOME, { label: TITLE, href: CARRIER_LEDGER }, { label: c.name }]}
         title={c.name}
-        status={<L.Tag label={carrierCode(db, c.id)} />}
+        status={<span className="ca-title-tags"><L.Tag label={carrierCode(db, c.id)} /><NewTag features={['carrierLedger']} /></span>}
         onBack={() => nav(CARRIER_LEDGER)}
         backLabel={`Back to ${TITLE}`}
         actions={[<L.Button key="pay" variant="primary" icon="add" label="Add Settlement" onClick={() => nav(`${SETTLEMENTS}/new?category=carrier&carrier=${c.id}`)} />]}

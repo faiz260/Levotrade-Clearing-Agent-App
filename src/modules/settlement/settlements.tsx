@@ -12,6 +12,7 @@ import { parseRef, shipperRef, shipperView } from '../orders/logic';
 import { kindTag } from '../orders/lists';
 import { CARRIER_LEDGER, CATEGORY_LABEL, PAYMENT_TYPES, SETTLEMENTS, carrierBalance, carrierCode, dmy, outsourced, payType, settlementRows, type Category, type SettlementRow } from './calc';
 import { editCarrierPayment, editShipperSettlement, payCarrier, receiveFromShipper } from './actions';
+import { NewTag } from '../../engine/newTag';
 import { FileSlot } from './ui';
 
 const TITLE = 'Settlements';
@@ -32,6 +33,7 @@ export function SettlementsList() {
   return (
     <ListPage
       title={TITLE}
+      status={<NewTag features={['settlements']} />}
       loadingKey="settlements"
       activityHref={`${SETTLEMENTS}/activity`}
       stats={[
@@ -181,6 +183,7 @@ export function SettlementForm() {
   return (
     <FormPage
       title={editing ? `Edit Settlement · ${pay?.receiptNo || cpay?.receiptNo}` : 'Add Settlement'}
+      status={<NewTag features={['settlements']} />}
       crumbs={[HOME, { label: TITLE, href: SETTLEMENTS }, { label: editing ? 'Edit Settlement' : 'Add Settlement' }]}
       backTo={SETTLEMENTS}
       dirty={JSON.stringify(v) !== JSON.stringify(start)}
