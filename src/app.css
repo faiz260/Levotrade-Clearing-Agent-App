@@ -417,3 +417,17 @@ b, strong { font-weight: 600; }
 .ca-nav-new__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ca-nav-new .ca-new { flex: none; margin-left: 0; }
 .lt-nav-item__label:has(.ca-nav-new), .lt-sub-item__label:has(.ca-nav-new) { min-width: 0; overflow: visible; }
+
+/* Popups: show the full description (the DS clamps it to two lines) and drop the empty body gap in confirmations */
+.lt-modal__desc { display: block; -webkit-line-clamp: unset; -webkit-box-orient: initial; overflow: visible; overflow-wrap: anywhere; }
+.lt-modal__title { overflow-wrap: anywhere; }
+.lt-drawer__sub { white-space: normal; overflow: visible; text-overflow: clip; }
+.lt-modal__body:empty { display: none; }
+.lt-modal:has(.lt-modal__body:empty) .lt-modal__head { border-bottom: 0; }
+
+/* Home: tighter sections without divider lines */
+.lt-modules { gap: var(--space-5); }
+.lt-module-section + .lt-module-section { padding-top: 0; border-top: 0; }
+.lt-module-section__head { min-height: 0; }
+.lt-module__desc { white-space: normal; overflow: visible; text-overflow: clip; }
+.lt-module-grid > li { display: flex; } .lt-module-grid > li > .lt-module { flex: 1; }
